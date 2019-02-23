@@ -3,14 +3,14 @@
 from collections import Counter, defaultdict
 from datetime import date, datetime, time
 from hashlib import sha256
-from math import ceil, exp, log
+from math import ceil, exp
 from random import Random
 from statistics import mean, stdev
 
 from .domain import timestamp
 from .forecast import Example, Forecast, HORIZON
 from .history import EASTERN, interpolated_rate
-from .pricing import Market, analytic_greeks, implied
+from .pricing import Market, analytic_greeks
 
 STRATEGIES = ("forecast-credit", "always-credit", "debit-put", "delta-hedged-put", "calendar-put")
 CONDITIONS = ("reference", "higher-fees", "wide-spread", "leg-miss", "overnight-jump", "assignment")
