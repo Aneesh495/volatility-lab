@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volatility Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="emblem" aria-hidden="true"><i></i><i></i><i></i></span>Volatility Lab</div>
+    <nav aria-label="Workspace" class="navigation">
+      <button id="workspace-button" class="nav-button" aria-pressed="true">Workbench</button>
+      <button id="research-button" class="nav-button" aria-pressed="false">Historical research</button>
+    </nav>
+    <div class="mode"><span></span> Simulation only</div>
+  </header>
+  <main>
+    <section id="workspace">
+      <div class="page-heading">
+        <div>
+          <div class="context" id="market-context">INDEX OPTIONS</div>
+          <h1>Options workbench</h1>
+          <p id="snapshot-label">Loading synthetic snapshot</p>
+        </div>
+        <label class="control scenario-control">Scenario
+          <select id="scenario" aria-label="Scenario" disabled></select>
+        </label>
+      </div>
+      <p id="page-status" class="status" role="status"></p>
+      <div class="metrics" aria-label="Current scenario metrics">
+        <div><span>Underlying</span><strong id="metric-spot">–</strong><small id="metric-root"></small></div>
+        <div><span>Entry cash flow</span><strong id="metric-entry">–</strong><small>Bid / ask + friction</small></div>
+        <div><span>Option collateral</span><strong id="metric-margin">–</strong><small>Gross cash reserve</small></div>
+        <div><span>Realized P&amp;L</span><strong id="metric-pnl">–</strong><small id="metric-status">Paper account</small></div>
+      </div>
+      <div class="top-grid">
+        <section class="panel surface-panel">
+          <div class="panel-header">
+            <div><h2>Volatility smile</h2><p>Quote-implied volatility by log-moneyness</p></div>
+            <span id="audit" class="chip">Audit pending</span>
+          </div>
+          <div id="smile-legend" class="legend" aria-label="Smile maturities"></div>
+          <canvas id="smile-chart" class="chart" aria-label="Implied volatility curves with observed quote points" role="img"></canvas>
+        </section>
+        <section class="panel ticket">
+          <div class="panel-header"><div><h2>Order ticket</h2><p id="ticket-note">Side-aware paper pricing</p></div><button class="text-button" id="reset" type="button">Reset</button></div>
+          <form id="ticket-form">
+            <div id="ticket-legs" class="ticket-legs" aria-label="Order legs"></div>
+            <div class="fields">
+              <label class="control">Expiry reference<input id="settle-value" type="number" min="0.01" max="100000" step="0.01" required></label>
+              <label class="control">Execution mode<select id="execution-mode"><option value="paired">Paired</option><option value="legged">Legged</option></select></label>
+              <label class="control">Fee / contract ($)<input id="fee" type="number" min="0" max="100" step="0.01" required></label>
+              <label class="control">Slippage / unit ($)<input id="slip" type="number" min="0" max="10" step="0.01" required></label>
+              <label class="control">Max. net debit ($)<input id="debit" type="number" min="-1000000" max="1000000" step="0.01" placeholder="Optional"></label>
+              <label class="check"><input id="settle" type="checkbox" checked> Run through expiry</label>
+            </div>
+            <div class="actions">
+              <button id="run" class="primary" type="submit" disabled>Run simulation</button>
+              <button id="cancel" type="button" class="secondary" hidden>Cancel</button>
+            </div>
+            <p id="ticket-status" class="status" role="status"></p>
+          </form>
+        </section>
+      </div>
+      <div class="lower-grid">
+        <section class="panel chain">
+          <div class="panel-header">
+            <div><h2>Option chain</h2><p id="chain-count">Synthetic quote snapshot</p></div>
+            <label class="control">Expiration<select id="expiry-filter" aria-label="Filter by expiration"></select></label>
+          </div>
+          <div class="table-scroll" tabindex="0" aria-label="Scrollable option quotes">
+            <table>
+              <thead><tr><th scope="col">Contract</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col">IV</th><th scope="col">Delta</th><th scope="col">Quote state</th><th scope="col" class="align-right">Add leg</th></tr></thead>
+              <tbody id="chain-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel payoff">
+          <div class="panel-header"><div><h2>Expiration payoff</h2><p>Opening premium and fees included</p></div></div>
+          <canvas id="payoff-chart" class="chart short" role="img" aria-label="Profit and loss versus expiration reference"></canvas>
+          <p id="payoff-info" class="panel-note"></p>
+        </section>
+      </div>
+      <div class="lower-grid">
+        <section class="panel ledger">
+          <div class="panel-header">
+            <div><h2>Simulation ledger</h2><p id="ledger-caption">Cash and positions after each event</p></div>
+            <button type="button" id="export" class="secondary" disabled>Export JSON</button>
+          </div>
+          <div class="table-scroll ledger-scroll" tabindex="0" aria-label="Scrollable simulation ledger">
+            <table>
+              <thead><tr><th scope="col">Event</th><th scope="col">Details</th><th scope="col">Cash change</th><th scope="col">Cash balance</th></tr></thead>
+              <tbody id="ledger-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel risk">
+          <div class="panel-header"><div><h2>Contract risk</h2><p id="greek-contract">Choose a contract in the option chain</p></div></div>
+          <dl id="greeks" class="greeks"></dl>
+          <div class="attributes" id="attribution"></div>
+        </section>
+      </div>
+    </section>
+    <section id="research" hidden>
+      <div class="page-heading"><div><div class="context">HISTORICAL PILOT</div><h1>Research results</h1><p id="research-summary" role="status"></p></div></div>
+      <section class="panel">
+        <div class="panel-header"><div><h2>Matched-risk comparisons</h2><p id="research-meta"></p></div><label class="control">Seed<select id="research-seed" aria-label="Choose forecast seed"></select></label></div>
+        <p class="panel-note" id="research-claim"></p>
+        <div class="table-scroll research-scroll" tabindex="0" aria-label="Scrollable research comparisons">
+          <table>
+            <thead><tr><th scope="col">Strategy</th><th scope="col">Condition</th><th scope="col">Dates</th><th scope="col">Paper entries</th><th scope="col">Net P&amp;L</th><th scope="col">Mean return</th><th scope="col">95% interval</th></tr></thead>
+            <tbody id="research-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel research-diagnostics">
+        <div class="panel-header"><div><h2>Forecast diagnostics</h2><p>Holdout QLIKE and learned interval coverage by underlying</p></div></div>
+        <div class="table-scroll research-scroll" tabindex="0" aria-label="Scrollable forecast diagnostics">
+          <table>
+            <thead><tr><th scope="col">Underlying</th><th scope="col">Examples</th><th scope="col">Learned</th><th scope="col">Persistence</th><th scope="col">EWMA</th><th scope="col">90% interval coverage</th></tr></thead>
+            <tbody id="forecast-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer>Volatility Lab <span>Research workbench · Local simulation</span></footer>
+</body>
+</html>
