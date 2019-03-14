@@ -82,7 +82,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/research":
             self.json(200, self.server.research or {"status": "unavailable"})
         elif path == "/api/chain":
-            key = parse_qs(location.query, max_num_fields=4).get("scenario", ["pm-credit"])[0]
+            try:
+                key = parse_qs(location.query, max_num_fields=4).get("scenario", ["pm-credit"])[0]
+            except ValueError:
+                self.json(400, {"error": "Too many query fields"})
+                return
             if key not in SCENARIOS:
                 self.json(400, {"error": "Unknown simulation scenario"})
                 return

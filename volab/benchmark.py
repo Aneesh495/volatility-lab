@@ -1,0 +1,48 @@
+"""Measure timing on fixed workloads and record every observation."""
+
+import argparse
+import gc
+from pathlib import Path
+from statistics import median
+from time import perf_counter
+
+from .evidence import workloads
+from .io import digest, canonical, write_json
+from .provenance import host, identify
+from .sim import inspect, simulate, sources
+
+
+def benchmark(trials: int = 9) -> dict:
+    workloads_ = workloads()
+    records = {}
+    for name in ("seven-ledgers", "two-expiry-surface"):
+        samples = []
+        answer = None
+        for _ in range(trials):
+            gc.collect()
+            if name == "two-expiry-surface":
+                inspect.cache_clear()
+            sources()
+            start = perf_counter()
+            if name == "seven-ledgers":
+                result = {key: simulate(scenario, **params) for key, (scenario, params) in workloads_.items()}
+            else:
+                result = inspect("pm-credit")["surface"]
+            samples.append(perf_counter() - start)
+            signature = digest(canonical(result))
+            if answer is not None and signature != answer:
+                raise ValueError("benchmark changed its result")
+            answer = signature
+        records[name] = {"trial_count": len(samples), "seconds": samples, "min_seconds": min(samples),
+                         "median_seconds": median(samples), "max_seconds": max(samples), "output_sha256": answer}
+    return {"source": identify(), "machine": host(), "workload": "fixed-volatility-lab-pilot", "results": records}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    summary = benchmark()
+    write_json(args.out, summary)
+    for workload, record in summary["results"].items():
+        print(f"{workload} {record['trial_count']} trials, median {record['median_seconds']:.4f}s")
