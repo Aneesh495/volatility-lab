@@ -1,0 +1,18 @@
+digraph Lab {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Point-in-time price and settlement", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
+  edge [color="#4b7283", arrowsize=0.7];
+  observe [label="Quote observed"];
+  available [label="Quote known"];
+  entry [label="Paper order clock"];
+  cutoff [label="Last trading clock"];
+  reference [label="Final observation"];
+  publication [label="Published expiry value"];
+  lifecycle [label="Exercise cutoff passed"];
+  observe -> available;
+  available -> entry;
+  entry -> cutoff;
+  cutoff -> reference;
+  reference -> publication;
+  publication -> lifecycle;
+}

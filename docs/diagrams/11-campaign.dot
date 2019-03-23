@@ -1,0 +1,18 @@
+digraph Lab {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Historical strategy stress campaign", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
+  edge [color="#4b7283", arrowsize=0.7];
+  signal [label="Previously available feature signal"];
+  chain [label="Entry and exit option snapshots"];
+  strategy [label="Five strategies"];
+  stress [label="Six cost and stress variants"];
+  risk [label="Match risk budgets"];
+  dates [label="Aggregate by date"];
+  result [label="Block bootstrap and pilot report"];
+  signal -> strategy;
+  chain -> strategy;
+  strategy -> stress;
+  stress -> risk;
+  risk -> dates;
+  dates -> result;
+}
