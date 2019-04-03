@@ -9,17 +9,16 @@ import re
 from statistics import median
 from math import isfinite
 from zipfile import ZipFile
-from zoneinfo import ZoneInfo
 
 from .domain import money
 from .io import digest, file_hash, strict_loads, write_json
 from .pricing import Market, implied
 from .surface import sample_smile
+from .sessions import EASTERN
 
 SAMPLE_URL = "https://historicaldata.net/file/options_sample_2022H2.zip"
 SAMPLE_SHA = "8517b069f4d41e44f950dc79a3cdab694359b0fae91664190011e39dd8e48b76"
 ROOTS = ("KO", "SPX", "SPXW", "SPY", "TSLA")
-EASTERN = ZoneInfo("America/New_York")
 OSI = re.compile(r"([A-Z0-9]{1,6})(\d{6})([CP])(\d{8})")
 
 
