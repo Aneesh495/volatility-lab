@@ -28,7 +28,8 @@ demo:
 bench:
 	$(PYTHON) -m volab.benchmark --out "$(OUT)/benchmark.json"
 
-acceptance: build test demo verify
+acceptance: build test demo
+	$(PYTHON) -m volab verify "$(EVIDENCE)"
 	$(PYTHON) -m volab negative-controls "$(EVIDENCE)" --out "$(OUT)/negative-controls"
 
 verify:

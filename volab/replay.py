@@ -156,7 +156,7 @@ def replay_run(truth: dict, report: dict) -> dict:
                     strike = c["strike_mills"] * c["multiplier"] // 10
                     intensity = (change["incentive_cents"] - time_value) / max(100, strike / 2000) - 2
                     probability = 1 / (1 + exp(-max(-35, min(35, intensity)))) if intrinsic else 0.0
-                    require(change["probability"] == probability and change["extrinsic_cents"] == time_value
+                    require(abs(change["probability"] - probability) < 1e-12 and change["extrinsic_cents"] == time_value
                             and change["seed"] == params["seed"], "assignment probability or seed mismatch")
                     prefix = f"{params['seed']}|{key}|{event['at']}|"
                     assigned = sum(int(sha256(f"{prefix}{i}".encode()).hexdigest()[:16], 16)
