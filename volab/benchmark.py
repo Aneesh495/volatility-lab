@@ -15,7 +15,7 @@ from .sim import inspect, simulate, sources
 def benchmark(trials: int = 9) -> dict:
     workloads_ = workloads()
     records = {}
-    for name in ("seven-ledgers", "two-expiry-surface"):
+    for name in ("eight-ledgers", "two-expiry-surface"):
         samples = []
         answer = None
         for _ in range(trials):
@@ -24,7 +24,7 @@ def benchmark(trials: int = 9) -> dict:
                 inspect.cache_clear()
             sources()
             start = perf_counter()
-            if name == "seven-ledgers":
+            if name == "eight-ledgers":
                 result = {key: simulate(scenario, **params) for key, (scenario, params) in workloads_.items()}
             else:
                 result = inspect("pm-credit")["surface"]

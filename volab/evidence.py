@@ -16,7 +16,7 @@ VERSION = 1
 
 
 def workloads() -> dict:
-    preset = [(case, case, {}) for case in ("pm-credit", "am-debit", "spy-adjusted", "spy-put")]
+    preset = [(case, case, {}) for case in ("pm-credit", "am-debit", "spy-adjusted", "spy-migrate", "spy-put")]
     legs = order_legs("pm-credit")
     partial = [asdict(legs[1]), {"quote_id": "future", "quantity": -1}]
     extra = [
@@ -126,6 +126,9 @@ def negative_controls(directory: Path, target: Path) -> list[dict]:
         elif which == "lost-assignment":
             early = next(event for event in runs["spy-adjusted"]["events"] if event["type"] == "early")
             early.update(quantity=0, cash_delta_cents=0, shares_delta=0, outcome="no-action")
+        elif which == "altered-action":
+            action = next(event for event in runs["spy-migrate"]["events"] if event["type"] == "adjustment")
+            action["cash_in_lieu_cents"] = 0
         elif which == "wrong-settlement":
             runs["am-debit"]["settlement_references"][0]["kind"] = "CLOSE"
         elif which == "input-mismatch":
@@ -143,6 +146,7 @@ def negative_controls(directory: Path, target: Path) -> list[dict]:
         "lookahead": "lookahead quote",
         "lost-assignment": "omitted or incorrect early assignment",
         "wrong-settlement": "wrong settlement kind",
+        "altered-action": "corporate-action deliverable mismatch",
         "input-mismatch": "fixture identity mismatch",
         "missing-workload": "missing preregistered demo workloads",
         "failed-replay": "replayed value differs",

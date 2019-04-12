@@ -5,7 +5,7 @@ import unittest
 
 from volab.domain import money, timestamp
 from volab.evidence import negative_controls, payload, verify, write_bundle
-from volab.fixtures import ENTRY, NEAR, START_CASH, contract, expiration, registry
+from volab.fixtures import EARLY, ENTRY, NEAR, START_CASH, adjustment, contract, expiration, registry
 from volab.ledger import Book, Leg, Limits
 from volab.replay import replay_run
 from volab.sim import order_legs, simulate, sources
@@ -45,6 +45,23 @@ class LedgerTests(unittest.TestCase):
         self.assertGreater(case["events"][2]["borrow_cents"], 0)
         with self.assertRaisesRegex(ValueError, "new contract version"):
             contract("SPY", NEAR, "C", 480, multiplier=80)
+
+    def test_known_corporate_action_preserves_cash_then_changes_deliverable(self):
+        contracts, quotes = sources()
+        book = Book(START_CASH, contracts)
+        book.fill(ENTRY, order_legs("spy-migrate"), quotes, Limits())
+        cash_before = book.cash
+        action = adjustment()
+        with self.assertRaisesRegex(ValueError, "not yet effective"):
+            book.adjust(ENTRY, action)
+        self.assertEqual(book.options[action.previous], -1)
+        book.adjust(EARLY, action)
+        self.assertEqual(book.cash, cash_before)
+        self.assertEqual(book.options[action.previous], 0)
+        self.assertEqual(book.options[action.successor], -1)
+        result = simulate("spy-migrate")
+        self.assertEqual(result["events"][1]["type"], "adjustment")
+        self.assertEqual(replay_run(registry(), result)["pnl_cents"], result["pnl_cents"])
 
     def test_am_and_pm_are_not_interchangeable(self):
         contracts, quotes = sources()
@@ -104,9 +121,9 @@ class LedgerTests(unittest.TestCase):
             output = Path(name)
             write_bundle(output, payload())
             verdict = verify(output)
-            self.assertEqual(len(verdict["runs"]), 7)
+            self.assertEqual(len(verdict["runs"]), 8)
             controls = negative_controls(output, output / "mutated")
-            self.assertEqual(len(controls), 9)
+            self.assertEqual(len(controls), 10)
             self.assertTrue(all(control["status"] == "rejected" for control in controls))
 
 

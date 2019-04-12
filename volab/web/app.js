@@ -207,6 +207,9 @@ function renderLedger() {
     } else if (item.type === "expiry") {
       text = item.reference + " " + money(item.reference_cents) + " · "
         + item.changes.map(change => change.outcome + " " + Math.abs(change.quantity)).join(", ");
+    } else if (item.type === "adjustment") {
+      text = item.notice_id + " · " + item.premium_multiplier + "× premium · "
+        + item.deliverable_shares + " shares · cash " + money(item.cash_in_lieu_cents);
     } else if (item.type === "early") {
       text = item.outcome + " · " + item.shares_delta + " shares";
     } else if (item.type === "carry") {
