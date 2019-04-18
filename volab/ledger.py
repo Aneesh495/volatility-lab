@@ -43,6 +43,7 @@ class Book:
     stock: dict[str, int] = field(default_factory=dict, init=False)
     events: list[dict] = field(default_factory=list, init=False)
     consumed: dict[tuple[str, bool], int] = field(default_factory=dict, init=False)
+    retired_contracts: set[str] = field(default_factory=set, init=False)
 
     def __post_init__(self) -> None:
         if type(self.initial_cash_cents) is not int or not 0 < self.initial_cash_cents <= MAX_CENTS:
@@ -115,6 +116,8 @@ class Book:
             if quote is None or quote.contract not in self.contracts:
                 raise ValueError("unknown option quote")
             contract = self.contracts[quote.contract]
+            if contract.key in self.retired_contracts:
+                raise ValueError("contract replaced by a corporate action")
             if contract.key in seen:
                 raise ValueError("duplicate contract in order")
             seen.add(contract.key)
@@ -218,6 +221,7 @@ class Book:
         if abs(next_quantity) > MAX_CONTRACTS:
             raise ValueError("adjusted position exceeds limit")
         self.options[prior.key] = 0
+        self.retired_contracts.add(prior.key)
         self.options[updated.key] = next_quantity
         self.record("adjustment", as_of, {
             **asdict(action), "previous_quantity": held, "converted_quantity": quantity,

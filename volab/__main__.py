@@ -6,10 +6,10 @@ from pathlib import Path
 import sys
 
 from .evidence import negative_controls, payload, verify, write_bundle
-from .history import read_archive
+from .history import ROOTS, historical_surface, read_archive
 from .io import read_json, write_json
 from .provenance import ROOT, host, identify
-from .research import pilot
+from .research import pilot, train_only
 from .server import serve
 from .sim import SCENARIOS, inspect, simulate
 
@@ -33,6 +33,9 @@ def arguments(argv=None) -> argparse.Namespace:
     chain.add_argument("--out", type=Path, default=Path("build/history.json"))
     surface = commands.add_parser("surface")
     surface.add_argument("--scenario", choices=SCENARIOS, default="pm-credit")
+    surface.add_argument("--history", type=Path)
+    surface.add_argument("--date")
+    surface.add_argument("--root", choices=ROOTS, default="SPXW")
     surface.add_argument("--out", type=Path, default=Path("build/surface.json"))
     lifecycle = commands.add_parser("lifecycle-check")
     lifecycle.add_argument("--scenario", choices=SCENARIOS)
@@ -72,14 +75,26 @@ def dispatch(args: argparse.Namespace):
             result = read_archive(args.archive, args.out)
             return {key: value for key, value in result.items() if key != "days"}
         case "surface":
-            result = inspect(args.scenario)["surface"]
+            if args.history is None:
+                if args.date is not None:
+                    raise ValueError("historical surface requires --history and --date")
+                result = inspect(args.scenario)["surface"]
+            else:
+                data = read_json(args.history, 120_000_000)
+                selected = next((row for row in data["days"] if row["date"] == args.date), None)
+                if selected is None or args.root not in selected["markets"]:
+                    raise ValueError("requested historical session or root is unavailable")
+                result = {"date": args.date, "root": args.root, "input_sha256": data["input_sha256"],
+                          **historical_surface(selected, args.root)}
             write_json(args.out, result)
             return {"slices": len(result["slices"]), "output": str(args.out), "audit": result["audit"]}
         case "lifecycle-check":
             if args.scenario:
                 return simulate(args.scenario)
             return {key: simulate(key) for key in SCENARIOS}
-        case "train" | "test-strategy":
+        case "train":
+            return train_only(args.history, args.out)
+        case "test-strategy":
             result = pilot(args.history, args.out)
             return {"run_id": result["run_id"], "output": str(args.out), "rows": result["forecast_rows"],
                     "seeds": result["optimizer_updates"], "profit_claim": result["experiments"]["profit_claim"]}

@@ -59,6 +59,8 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(book.cash, cash_before)
         self.assertEqual(book.options[action.previous], 0)
         self.assertEqual(book.options[action.successor], -1)
+        with self.assertRaisesRegex(ValueError, "replaced by a corporate action"):
+            book.fill(EARLY, order_legs("spy-migrate"), quotes, Limits())
         result = simulate("spy-migrate")
         self.assertEqual(result["events"][1]["type"], "adjustment")
         self.assertEqual(replay_run(registry(), result)["pnl_cents"], result["pnl_cents"])

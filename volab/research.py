@@ -13,13 +13,30 @@ from .strategy import experiments
 SURFACE_DATES = ("2022-07-15", "2022-10-14", "2022-12-16")
 
 
-def pilot(data_path: Path, output: Path) -> dict:
-    start = perf_counter()
+def load_history(data_path: Path) -> dict:
     data = read_json(data_path, 120_000_000)
     if data.get("schema") != 1 or data.get("input_sha256") != SAMPLE_SHA or len(data["days"]) != 127:
         raise ValueError("pilot requires the frozen normalized archive")
     if data["days"] != sorted(data["days"], key=lambda day: day["date"]):
         raise ValueError("pilot sessions must be chronological")
+    return data
+
+
+def train_only(data_path: Path, output: Path) -> dict:
+    data = load_history(data_path)
+    examples, exclusions = prepare(data["days"])
+    _, forecast = train_all(examples)
+    output_file = output / "model-fits-local.json"
+    record = {"archive_sha256": SAMPLE_SHA, "normalized_sha256": file_hash(data_path, 120_000_000),
+              "source": identify(), "environment": host(), "fits": forecast}
+    write_json(output_file, record)
+    return {"path": str(output_file), "examples": len(examples), "exclusions": exclusions,
+            "seeds": {seed: len(model["trace"]) for seed, model in forecast.items()}}
+
+
+def pilot(data_path: Path, output: Path) -> dict:
+    start = perf_counter()
+    data = load_history(data_path)
     examples, exclusions = prepare(data["days"])
     fit_start = perf_counter()
     models, forecast = train_all(examples)
