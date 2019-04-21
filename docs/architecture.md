@@ -10,8 +10,9 @@ component prices. SPXW and XSP use a close-based reference. SPY, QQQ, IWM, KO an
 TSLA are American physical profiles. Exchange series and root determine the
 reference policy. Each listed contract carries explicit, timezone-aware last
 trade, reference and exercise cutoff clocks. The synthetic fixtures provide
-their own bounded calendars. To model a half day or alternate series, supply
-its actual clocks rather than shifting a generic weekend or holiday calendar.
+their own bounded calendars. The schedule supports explicit half days, prior
+trading sessions and Eastern daylight changes. An omitted holiday has no
+tradable or settlement session. Supply a versioned schedule for other dates.
 
 Version 1 declares the standard premium multiplier of 100. A distinct version
 can specify a different premium multiplier, share count and cash-in-lieu
@@ -19,8 +20,9 @@ component. For cash options, quantity times the product of quoted cents and
 multiplier determines cash. For physical options, the transfer exchanges the
 contract strike debit for the series deliverable. This separates the premium
 multiplier from the share count. The adjusted SPY example uses 80 premium
-units, 90 shares and $12.50 cash. Those exact terms are synthetic. Complex
-deliverables with multiple share symbols, product renames and an automatic OCC
+units, 90 shares and $12.50 cash. Those exact terms are synthetic. A published corporate-action notice can version a held position at an explicit
+effective time, with exact contract ratios. A replacement stock symbol is
+supported for a single deliverable. Multi-symbol baskets and an automatic OCC
 adjustment feed are outside this preview.
 
 The fallback expiry policy is automatic exercise at aggregate intrinsic of

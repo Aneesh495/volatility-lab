@@ -8,7 +8,7 @@ quotes and includes a separate historical research tab.
   conservative displayed size, and cash collateral.
 - Trace each adjustment, exercise, assignment, stock carry and expiration
   through the ledger. Inspect implied volatility, Greeks and payoff.
-- Reproduce seven evidence scenarios and nine verifier rejection controls
+- Reproduce eight evidence scenarios and ten verifier rejection controls
   with the runnable code and the acceptance ZIP.
 - Inspect 90 historical pilot comparisons across three seeds on 127 source
   sessions. The 33-date strategy holdout yielded an inconclusive improvement

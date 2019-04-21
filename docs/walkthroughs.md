@@ -28,6 +28,8 @@ the cash-in-lieu component. It receives $38,387.50 strike cash net of that
 component. Borrow and a dividend are charged before buying back the
 shares. The later long call delivers another stock event at expiry.
 Use Export JSON to inspect the shares, fees and book state after each event.
+The SPY corporate-action migration scenario opens a standard contract and
+updates it to those adjusted terms before assignment.
 [Ledger lifecycle](../volab/ledger.py)
 
 ## Recover a rejected ticket

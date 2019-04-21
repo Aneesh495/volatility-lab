@@ -105,8 +105,11 @@ try {
   assert.equal(exported.events.find(event => event.type === "early").shares_delta, -90);
   assert.equal(exported.pnl_cents, -191656);
   await page.screenshot({path: resolve(output, "assignment.png"), fullPage: true});
-  observed.push({case: "AM reference, adjusted assignment, download", pnl_cents: exported.pnl_cents,
-    screenshot: "assignment.png"});
+  await page.getByLabel("Scenario", {exact: true}).selectOption("spy-migrate");
+  await waitForText("#ledger-rows", "SYNTHETIC-SPY-DELIVERABLE-01");
+  await waitForText("#metric-pnl", "-$5,954.56");
+  observed.push({case: "AM reference, adjusted assignment, migration and download", pnl_cents: exported.pnl_cents,
+    migration_pnl_cents: -595456, screenshot: "assignment.png"});
 
   await page.getByRole("button", {name: "Historical research"}).click();
   await waitForText("#research-summary", "127 sessions");
