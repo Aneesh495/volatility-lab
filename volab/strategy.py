@@ -90,7 +90,7 @@ def adjusted_pnl(opening: dict, closing: dict, root: str, method: str, condition
         # A cash-only hedge reserve is additive to long-premium risk.
         reserve += a["spot"] * 100
     draw = int.from_bytes(sha256(f"{seed}|{opening['date']}|{root}".encode()).digest()[:8], "big")
-    reason = None
+    reason, hedge = None, 0
     if (b["spot"] is None or any(item[3] is None for item in band)
             or (condition == "leg-miss" and len(legs) > 1 and draw < (2**64 // 5))):
         pnl, reason = -reserve, "bounded-exit-loss"
@@ -110,7 +110,8 @@ def adjusted_pnl(opening: dict, closing: dict, root: str, method: str, condition
             if min(a["spot"], b["spot"]) * 10 <= short[2]:
                 pnl -= ceil(short[2] * 10 * 0.015) + 250
         pnl = max(-reserve, pnl)
-    return {"raw_pnl_cents": pnl, "risk_cents": reserve, "return": pnl / reserve, "reason": reason}
+    return {"raw_pnl_cents": pnl, "risk_cents": reserve, "return": pnl / reserve,
+            "reason": reason, "hedge_shares": hedge}
 
 
 def grouped_interval(values: list[float], seed: int) -> list[float] | None:
@@ -142,7 +143,8 @@ def summarize(values: list[float], seed: int) -> dict:
             "sample_std": stdev(values) if len(values) > 1 else None}
 
 
-def experiments(days: list[dict], rows: list[Example], models: dict[int, Forecast]) -> dict:
+def experiments(days: list[dict], rows: list[Example], models: dict[int, Forecast],
+                trace: list[dict] | None = None) -> dict:
     features = {(row.date, row.root): row for row in rows if row.split == "holdout"}
     reports = []
     for seed, model in models.items():
@@ -165,22 +167,26 @@ def experiments(days: list[dict], rows: list[Example], models: dict[int, Forecas
                     for condition in CONDITIONS:
                         index = (method, condition)
                         counters[index]["eligible_signal_rows"] += 1
+                        result = None
                         if legs is None:
-                            counters[index]["missing_entry_legs"] += 1
-                            outcomes[index][now["date"]].append(0.0)
-                            continue
-                        if method == "forecast-credit" and predicted >= 0.8 * atm:
-                            counters[index]["signal_no_trade"] += 1
-                            outcomes[index][now["date"]].append(0.0)
-                            continue
-                        result = adjusted_pnl(now, after, root, method, condition, seed, legs, atm)
-                        if result is None:
-                            counters[index]["rejected_entry"] += 1
-                            outcomes[index][now["date"]].append(0.0)
+                            status = "missing_entry_legs"
+                        elif method == "forecast-credit" and predicted >= 0.8 * atm:
+                            status = "signal_no_trade"
                         else:
-                            counters[index]["paper_entries"] += 1
-                            counters[index]["imputed_exit_losses" if result["reason"] else "paper_exits"] += 1
-                            outcomes[index][now["date"]].append(result["return"])
+                            result = adjusted_pnl(now, after, root, method, condition, seed, legs, atm)
+                            if result is None:
+                                status = "rejected_entry"
+                            else:
+                                counters[index]["paper_entries"] += 1
+                                status = "imputed_exit_losses" if result["reason"] else "paper_exits"
+                        counters[index][status] += 1
+                        outcomes[index][now["date"]].append(result["return"] if result is not None else 0.0)
+                        if trace is not None:
+                            trace.append({"seed": seed, "strategy": method, "condition": condition, "root": root,
+                                          "prior_date": previous["date"], "signal_known_at": prior.known_at,
+                                          "entry_date": now["date"], "exit_date": after["date"], "status": status,
+                                          "legs": legs, "reference_variance": atm, "predicted_variance": predicted,
+                                          "result": result})
         comparisons = []
         for method in STRATEGIES:
             for condition in CONDITIONS:
