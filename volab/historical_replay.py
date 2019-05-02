@@ -6,6 +6,8 @@ from fractions import Fraction
 from hashlib import sha256
 from math import ceil, erf, exp, log, sqrt
 from pathlib import Path
+from random import Random
+from statistics import fmean
 
 from .domain import timestamp
 from .history import EASTERN, SAMPLE_SHA, interpolated_rate
@@ -72,6 +74,29 @@ def outcome(data: dict, item: dict) -> tuple[int, int, int]:
         if min(a["spot"], b["spot"]) * 10 <= sold[0]:
             cash -= ceil(Fraction(sold[0] * 10 * 15, 1000)) + 250
     return max(-collateral, cash), collateral, hedge
+
+
+def replay_interval(values: list[float], seed: int) -> tuple[float, float] | None:
+    if len(values) < 5:
+        return None
+    rng = Random(seed)
+    length = len(values)
+    bootstrap = []
+    for _ in range(1500):
+        draws = (rng.randrange(length - 4) for _ in range((length + 4) // 5))
+        vector = [statistic for index in draws for statistic in values[index:index + 5]]
+        bootstrap.append(fmean(vector[:length]))
+    bootstrap.sort()
+    return bootstrap[37], bootstrap[1462]
+
+
+def confirm_statistics(result: dict, series: list[float], seed: int) -> None:
+    interval = replay_interval(series, seed)
+    tails = result["ci95"]
+    require(interval is not None and len(tails) == 2
+            and all(abs(actual - expected) < 1e-12 for actual, expected in zip(tails, interval)),
+            "grouped block interval mismatch")
+    require(abs(result["mean_return"] - fmean(series)) < 1e-12, "grouped mean return mismatch")
 
 
 def verify_pilot(history: Path, directory: Path) -> dict:
@@ -142,9 +167,21 @@ def verify_pilot(history: Path, directory: Path) -> dict:
             require(comparison["dates"] == len(daily) and comparison["counts"] == counts[index]
                     and comparison["net_pnl_cents_at_daily_budget"] == round(budget * net),
                     "historical comparison rollup mismatch")
-            require(abs(comparison["mean_return"] - float(net / len(daily))) < 1e-12,
-                    "grouped mean return mismatch")
+            series = [float(sum(daily[day]) / len(daily[day])) for day in sorted(daily)]
+            confirm_statistics(comparison, series, seed["seed"])
             summary_count += 1
+        candidate = grouped[(seed["seed"], "forecast-credit", "reference")]
+        baseline = grouped[(seed["seed"], "always-credit", "reference")]
+        differences = [float(sum(candidate[day]) / len(candidate[day]) - sum(baseline[day]) / len(baseline[day]))
+                       for day in sorted(candidate.keys() & baseline.keys())]
+        confirm_statistics(seed["paired_reference_improvement"], differences, seed["seed"])
+    decisive = report["experiments"]["seeds"][0]
+    reference = decisive["comparisons"][0]
+    supported = decisive["paired_reference_improvement"]["ci95"][0] > 0
+    require(report["experiments"]["positive_net"] == (reference["net_pnl_cents_at_daily_budget"] > 0)
+            and report["experiments"]["supported_improvement"] == supported
+            and report["experiments"]["full_coverage"] is False
+            and report["experiments"]["profit_claim"] is False, "unsupported profit classification")
     require(summary_count == len(grouped) == 90, "historical comparison denominator mismatch")
     return {"status": "passed", "run_id": report["run_id"], "source_commit": report["source"]["commit"],
             "comparison_count": summary_count, "attempts_replayed": len(unique), "executed": applied,

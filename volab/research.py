@@ -5,7 +5,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .forecast import prepare, train_all
-from .history import SAMPLE_SHA, historical_surface
+from .history import NORMALIZED_SHA, SAMPLE_SHA, historical_surface
 from .io import canonical, digest, file_hash, read_json, write_json
 from .provenance import ROOT, host, identify
 from .strategy import experiments
@@ -14,6 +14,8 @@ SURFACE_DATES = ("2022-07-15", "2022-10-14", "2022-12-16")
 
 
 def load_history(data_path: Path) -> dict:
+    if file_hash(data_path, 120_000_000) != NORMALIZED_SHA:
+        raise ValueError("normalized pilot input differs from the frozen data")
     data = read_json(data_path, 120_000_000)
     if data.get("schema") != 1 or data.get("input_sha256") != SAMPLE_SHA or len(data["days"]) != 127:
         raise ValueError("pilot requires the frozen normalized archive")
