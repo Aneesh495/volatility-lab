@@ -12,7 +12,7 @@ from .provenance import host, identify
 from .replay import replay_run, require
 from .sim import inspect, order_legs, simulate
 
-VERSION = 1
+VERSION = 2
 
 
 def workloads() -> dict:
@@ -40,7 +40,8 @@ def payload() -> dict:
     source = identify()
     fixture = registry()
     runs = {key: simulate(scenario, **options) for key, (scenario, options) in workloads().items()}
-    surface = inspect("pm-credit")["surface"]
+    calibration = inspect("pm-credit")
+    surface = {"raw": calibration["surface"], "joint": calibration["joint_surface"]}
     run_id = digest(canonical([source["fingerprint_sha256"], runs]))[:20]
     return {"version": VERSION, "profile": "redistributable-synthetic-acceptance",
             "source": source, "environment": host(), "runtime_seconds": perf_counter() - started,
@@ -98,7 +99,9 @@ def verify(directory: Path) -> dict:
         if rebuilt["attribution_dollars"]:
             total = sum(row["pnl"] for row in rebuilt["attribution_dollars"])
             require(abs(total * 100 - rebuilt["pnl_cents"]) < 1e-7, "PnL attribution reconciliation")
-    compare(result["surface"], inspect("pm-credit")["surface"], "surface")
+    calibrated = inspect("pm-credit")
+    compare(result["surface"], {"raw": calibrated["surface"], "joint": calibrated["joint_surface"]}, "surface")
+    require(result["surface"]["joint"]["call_checks"]["passed"], "joint surface failed independent call audit")
     require(result["run_id"] == digest(canonical([source["fingerprint_sha256"], runs]))[:20],
             "run identity mismatch")
     return {"status": "passed", "source_commit": source["commit"], "runs": replayed,

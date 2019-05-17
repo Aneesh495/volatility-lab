@@ -10,7 +10,7 @@ from volab.provenance import ROOT, identify
 CHECKS = {
     "evidence/evidence.json", "evidence/manifest.json", "verify.json", "negative-controls/observed.json",
     "benchmark.json", "core-test.log", "browser/browser-check.json", "browser/workbench.png",
-    "browser/assignment.png", "browser/research.png", "browser/mobile.png", "package-verify.json",
+    "browser/assignment.png", "browser/joint-surface.png", "browser/research.png", "browser/mobile.png", "package-verify.json",
     "package-demo.json",
 }
 
@@ -31,7 +31,8 @@ def pack(build: Path, output: Path) -> None:
         names |= {path.relative_to(build).as_posix() for path in (build / "negative-controls").rglob("*.json")}
         for name in sorted(names):
             archive.write(build / name, "acceptance/" + name)
-        archive.write(ROOT / "docs/evidence/historical-pilot.json", "acceptance/historical-pilot.json")
+        for name in ("historical-pilot.json", "calibration-pilot.json"):
+            archive.write(ROOT / "docs" / "evidence" / name, "acceptance/" + name)
         archive.write(ROOT / "docs/evidence/index.json", "acceptance/index.json")
     notes = (ROOT / "docs/release-notes.md").read_text()
     atomic_write(output / "RELEASE-NOTES.md", (notes + f"\nSource commit `{source['commit']}`.\n").encode())

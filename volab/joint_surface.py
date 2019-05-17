@@ -105,7 +105,8 @@ def independent_call_audit(surface: JointSurface) -> dict:
     prior = None
     calendar, butterfly, bound = 0, 0, 0
     for years in times:
-        prices = [normalized_call(surface.at(years), k) for k in ks]
+        slice_ = surface.at(years)
+        prices = [normalized_call(slice_, k) for k in ks]
         slopes = [(y - x) / (b - a)
                   for a, b, x, y in zip(strikes, strikes[1:], prices, prices[1:])]
         bound += sum(not max(0, 1 - strike) - 1e-10 <= price <= 1 + 1e-10

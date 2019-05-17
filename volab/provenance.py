@@ -13,9 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 def identify() -> dict:
     files = sorted(path for path in (ROOT / "volab").rglob("*")
                    if path.is_file() and path.suffix in {".py", ".html", ".css", ".js"})
-    plan = ROOT / "docs" / "experiment-plan.md"
-    if plan.is_file():
-        files.append(plan)
+    for name in ("experiment-plan.md", "calibration-plan.md"):
+        plan = ROOT / "docs" / name
+        if plan.is_file():
+            files.append(plan)
     fingerprints = {str(path.relative_to(ROOT)): file_hash(path, 5_000_000) for path in files}
     fingerprint = digest(canonical(fingerprints))
     archive = ROOT / "SOURCE.json"

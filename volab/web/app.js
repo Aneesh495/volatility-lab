@@ -230,9 +230,30 @@ function renderLedger() {
   }
 }
 
+function selectedSurface() {
+  return byId("surface-model").value === "joint" ? chain?.joint_surface : chain?.surface;
+}
+
+function surfaceControls() {
+  const surface = selectedSurface();
+  const legend = byId("smile-legend");
+  legend.replaceChildren();
+  for (const slice of surface?.slices || []) {
+    const label = element("span");
+    label.append(element("b", "• "), document.createTextNode(Math.round(slice.parameters.years * 365)
+      + "d · Fwd " + value(slice.forward, 2)));
+    legend.append(label);
+  }
+  const audit = byId("audit");
+  const tested = surface?.audit.passed && (surface?.call_checks?.passed ?? true);
+  audit.classList.toggle("warning", !tested);
+  audit.textContent = !surface?.slices.length ? "Insufficient strikes"
+    : tested ? (surface.model === "joint-ssvi" ? "Call audit passed" : "Grid audit passed") : "Surface audit flagged";
+}
+
 function charts() {
   if (byId("workspace").hidden) return;
-  smile(byId("smile-chart"), chain?.surface.slices || []);
+  smile(byId("smile-chart"), selectedSurface()?.slices || []);
   payoff(byId("payoff-chart"), report?.payoff_grid || []);
 }
 
@@ -285,17 +306,7 @@ async function loadScenario() {
     byId("snapshot-label").textContent = "Synthetic snapshot · " + data.observed_at.slice(0, 10)
       + " · " + data.observed_at.slice(11, 16) + " ET";
     byId("ticket-note").textContent = data.rows[0].style + " exercise · " + data.rows[0].delivery + " settlement";
-    const legend = byId("smile-legend");
-    legend.replaceChildren();
-    for (const slice of data.surface.slices) {
-      const label = element("span");
-      label.append(element("b", "• "), document.createTextNode(Math.round(slice.parameters.years * 365)
-        + "d · Fwd " + value(slice.forward, 2)));
-      legend.append(label);
-    }
-    const audit = byId("audit");
-    audit.classList.toggle("warning", !data.surface.audit.passed);
-    audit.textContent = data.surface.audit.passed ? "Grid audit passed" : "Surface audit flagged";
+    surfaceControls();
     const expirations = byId("expiry-filter");
     expirations.replaceChildren();
     for (const expiry of [...new Set(data.rows.map(row => row.expiry))].sort()) option(expirations, expiry, expiry);
@@ -402,6 +413,17 @@ async function changeView(view) {
     byId("research-claim").textContent = summary.experiments.profit_claim ? "Profit gate passed"
       : "Snapshot-based pilot. Full coverage and statistical profit gates remain open.";
     for (const entry of summary.experiments.seeds) option(byId("research-seed"), entry.seed, String(entry.seed));
+    const calibration = summary.surface_calibration?.results || [];
+    if (calibration.length) {
+      byId("research-surfaces").hidden = false;
+      for (const row of calibration) {
+        const result = element("tr");
+        for (const text of [row.date, row.holdout_strikes, pct(row.holdout_rmse_iv?.raw),
+          pct(row.holdout_rmse_iv?.joint), row.raw_calendar, row.joint_call_checks?.passed ? "Passed" : "Flagged"])
+          result.append(element("td", text));
+        byId("surface-rows").append(result);
+      }
+    }
     showResearch();
   } catch (error) {
     status("research-summary", error.message, true);
@@ -409,6 +431,7 @@ async function changeView(view) {
 }
 
 byId("scenario").addEventListener("change", loadScenario);
+byId("surface-model").addEventListener("change", () => { surfaceControls(); charts(); });
 byId("expiry-filter").addEventListener("change", renderChain);
 byId("execution-mode").addEventListener("change", () => {
   const net = byId("debit");

@@ -6,6 +6,7 @@ from functools import lru_cache
 from .domain import Quote, Reference, timestamp
 from .fixtures import (EARLY, ENTRY, FAR, LATER, NEAR, RATE, SPOT, START_CASH, YIELD,
                        adjustment, contract, expiration, market, quote_id, sample)
+from .joint_surface import compare_models
 from .ledger import Book, Leg, Limits
 from .pricing import analytic_greeks, attribution, finite_greeks, implied
 from .surface import sample_smile
@@ -69,7 +70,8 @@ def inspect(scenario: str) -> dict:
             except ValueError:
                 row["iv"], row["greeks"] = None, None
         rows.append(row)
-    return {"rows": rows, "surface": sample_smile(rows, spot, RATE, yld),
+    surface = sample_smile(rows, spot, RATE, yld)
+    return {"rows": rows, "surface": surface, "joint_surface": compare_models(surface),
             "spot_cents": details["spot_cents"], "rate": RATE, "yield": yld,
             "observed_at": ENTRY, "scenario": scenario, "title": details["title"],
             "initial_cash_cents": START_CASH, "source": "synthetic-known-truth",

@@ -39,7 +39,10 @@
         <section class="panel surface-panel">
           <div class="panel-header">
             <div><h2>Volatility smile</h2><p>Quote-implied volatility by log-moneyness</p></div>
-            <span id="audit" class="chip">Audit pending</span>
+            <div class="model-controls">
+              <label class="control">Model<select id="surface-model"><option value="raw">Raw SVI</option><option value="joint">Joint SSVI</option></select></label>
+              <span id="audit" class="chip">Audit pending</span>
+            </div>
           </div>
           <div id="smile-legend" class="legend" aria-label="Smile maturities"></div>
           <canvas id="smile-chart" class="chart" aria-label="Implied volatility curves with observed quote points" role="img"></canvas>
@@ -112,6 +115,15 @@
           <table>
             <thead><tr><th scope="col">Strategy</th><th scope="col">Condition</th><th scope="col">Dates</th><th scope="col">Paper entries</th><th scope="col">Net P&amp;L</th><th scope="col">Mean return</th><th scope="col">95% interval</th></tr></thead>
             <tbody id="research-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="research-surfaces" class="panel research-diagnostics" hidden>
+        <div class="panel-header"><div><h2>SPXW surface comparison</h2><p>Out-of-fit strike errors and no-arbitrage diagnostics</p></div></div>
+        <div class="table-scroll research-scroll" tabindex="0" aria-label="Scrollable surface comparisons">
+          <table>
+            <thead><tr><th scope="col">Session</th><th scope="col">Held-aside strikes</th><th scope="col">Raw SVI IV RMSE</th><th scope="col">Joint SSVI IV RMSE</th><th scope="col">Raw calendar flags</th><th scope="col">Joint call audit</th></tr></thead>
+            <tbody id="surface-rows"></tbody>
           </table>
         </div>
       </section>
