@@ -1,16 +1,21 @@
 digraph Lab {
-  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Raw SVI calibration and audit", labelloc=t, fontname="Helvetica", fontsize=18];
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Raw and joint surface calibration", labelloc=t, fontname="Helvetica", fontsize=18];
   node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
   edge [color="#4b7283", arrowsize=0.7];
   quotes [label="Usable quotes, near OTM"];
   fit [label="Implied volatility and forward"];
   huber [label="Slice fit with Huber and density penalty"];
+  joint [label="Joint SSVI with monotone ATM variance"];
+  prices [label="Independent normalized call audit"];
   audit [label="Sample 81 grid points"];
   calendar [label="Calendar comparisons"];
   butterfly [label="Butterfly checks"];
   result [label="Flag and retain failed slices"];
   quotes -> fit;
   fit -> huber;
+  fit -> joint;
+  joint -> prices;
+  prices -> result;
   huber -> audit;
   audit -> calendar;
   audit -> butterfly;

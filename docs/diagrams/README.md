@@ -8,7 +8,7 @@
 - Expiration exercise and assignment · [SVG](06-settlement.svg) · [editable DOT](06-settlement.dot)
 - American exercise and carried stock · [SVG](07-early-assignment.svg) · [editable DOT](07-early-assignment.dot)
 - Pricing and risk calculation · [SVG](08-pricing.svg) · [editable DOT](08-pricing.dot)
-- Raw SVI calibration and audit · [SVG](09-surface.svg) · [editable DOT](09-surface.dot)
+- Raw and joint surface calibration · [SVG](09-surface.svg) · [editable DOT](09-surface.dot)
 - Historical ingestion and purged training · [SVG](10-history.svg) · [editable DOT](10-history.dot)
 - Historical strategy stress campaign · [SVG](11-campaign.svg) · [editable DOT](11-campaign.dot)
 - Release trace generation and verification · [SVG](12-proof.svg) · [editable DOT](12-proof.dot)
