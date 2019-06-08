@@ -11,6 +11,7 @@ from .historical_replay import verify_pilot
 from .joint_surface import compare_models
 from .io import read_json, write_json
 from .provenance import ROOT, host, identify
+from .reference_replay import reference_audit
 from .research import pilot, train_only
 from .server import serve
 from .sim import SCENARIOS, inspect, simulate
@@ -51,6 +52,13 @@ def arguments(argv=None) -> argparse.Namespace:
     check_pilot = commands.add_parser("verify-pilot")
     check_pilot.add_argument("history", type=Path)
     check_pilot.add_argument("directory", type=Path)
+    reference = commands.add_parser("reference-audit")
+    reference.add_argument("history", type=Path)
+    reference.add_argument("archive", type=Path)
+    reference.add_argument("--out", type=Path, default=Path("build/reference"))
+    reference.add_argument("--set-csv", type=Path)
+    reference.add_argument("--close-csv", type=Path)
+    reference.add_argument("--verify", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -101,6 +109,8 @@ def dispatch(args: argparse.Namespace):
             if args.scenario:
                 return simulate(args.scenario)
             return {key: simulate(key) for key in SCENARIOS}
+        case "reference-audit":
+            return reference_audit(args.history, args.archive, args.out, args.set_csv, args.close_csv, args.verify)
         case "verify-pilot":
             return verify_pilot(args.history, args.directory)
         case "train":
