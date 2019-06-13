@@ -19,7 +19,7 @@ from .research import load_history
 from .sessions import EASTERN, Schedule, Session
 
 OPENING_CASH = 10_000_000
-ARCHIVE_LIMITS = Limits(max_quote_age_seconds=75_600)
+ARCHIVE_LIMITS = Limits(max_quote_age_seconds=86_400)
 SPLIT_NOTICE = "OCC-50828"
 SPLIT_MAP = ((900_000, 300_000), (905_000, 301_670))
 SPLIT_EXPIRY = "2022-09-16"
