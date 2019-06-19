@@ -169,8 +169,10 @@ def verify_pilot(history: Path, directory: Path) -> dict:
             and report["normalized_sha256"] == file_hash(history, 120_000_000), "pilot input identity mismatch")
     require(report["plan_sha256"] == file_hash(ROOT / "docs" / "experiment-plan.md", 200_000),
             "pilot plan identity mismatch")
-    require((report["first"], report["last"], report["sessions"], report["counters"]) ==
-            (dataset["first"], dataset["last"], dataset["sessions"], dataset["full_counts"]),
+    require((report["first"], report["last"], report["sessions"], report["counters"],
+             report["archived_rows"], report["availability_policy"]) ==
+            (dataset["first"], dataset["last"], dataset["sessions"], dataset["full_counts"],
+             dataset["full_counts"]["source-rows"], dataset["known_at_policy"]),
             "pilot archive coverage mismatch")
     examples, exclusions = prepare(dataset["days"])
     row_keys = [[r.date, r.root, r.split, r.known_at, r.expiry, r.label_end] for r in examples]
@@ -216,6 +218,8 @@ def verify_pilot(history: Path, directory: Path) -> dict:
             pnl, risk, hedge = outcome(days, item)
             require((actual["raw_pnl_cents"], actual["risk_cents"], actual["hedge_shares"]) == (pnl, risk, hedge),
                     "historical quote-side, fee, collateral, or PnL mismatch")
+            expected_reason = "bounded-exit-loss" if status == "imputed_exit_losses" else None
+            require(actual["reason"] == expected_reason, "historical exit reason mismatch")
             result = Fraction(pnl, risk)
             require(abs(float(result) - actual["return"]) < 1e-12, "historical normalized PnL mismatch")
             counts[group]["paper_entries"] += 1
