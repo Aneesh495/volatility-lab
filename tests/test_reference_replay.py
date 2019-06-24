@@ -29,6 +29,8 @@ class ReferenceReplayTest(unittest.TestCase):
             path.write_text("DATE,SET\n08/26/2022,1234.561\n")
             with self.assertRaisesRegex(ValueError, "precision"):
                 read_reference_csv(path, "SET")
+            path.write_text("DATE,SET\n08/26/2022,1234.56\n08/25/2022,1234.561\n")
+            self.assertEqual(read_reference_csv(path, "SET", {"2022-08-26"})[0], {"2022-08-26": 123456})
 
     def test_index_payoff_reference_and_early_use(self):
         expiry = "2022-08-26"

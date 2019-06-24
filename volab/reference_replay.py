@@ -25,7 +25,7 @@ SPLIT_MAP = ((900_000, 300_000), (905_000, 301_670))
 SPLIT_EXPIRY = "2022-09-16"
 
 
-def read_reference_csv(path: Path, column: str) -> tuple[dict, str]:
+def read_reference_csv(path: Path, column: str, dates: set[str] | None = None) -> tuple[dict, str]:
     with path.open("rb") as file:
         raw = file.read(2_000_001)
     if len(raw) > 2_000_000:
@@ -36,6 +36,8 @@ def read_reference_csv(path: Path, column: str) -> tuple[dict, str]:
     values = {}
     for row in rows:
         day = datetime.strptime(row["DATE"], "%m/%d/%Y").date().isoformat()
+        if dates is not None and day not in dates:
+            continue
         level = money(row[column])
         if day in values or level <= 0:
             raise ValueError("duplicate or invalid reference")
@@ -195,14 +197,14 @@ def replay_study(history_path: Path, archive_path: Path, set_csv: Path | None = 
     history = load_history(history_path)
     days = history["days"]
     schedule = archive_schedule(days)
+    sessions = {day["date"] for day in days}
     references, hashes = {}, {}
     for name, column, path in (("SPX", "SET", set_csv), ("SPXW", "SPX", close_csv)):
         if path is not None:
-            references[name], hashes[name] = read_reference_csv(path, column)
+            references[name], hashes[name] = read_reference_csv(path, column, sessions)
     if "SPXW" not in references:
         references["SPXW"] = {day["date"]: day["markets"]["SPXW"]["spot"] for day in days
                               if "SPXW" in day["markets"]}
-    sessions = {day["date"] for day in days}
     expiries = {(root, row[0]) for day in days for root in ("SPX", "SPXW")
                 for row in day["markets"].get(root, {"chain": {}})["chain"].values()
                 if row[0] in sessions and (root != "SPX" or (15 <= int(row[0][-2:]) <= 21
