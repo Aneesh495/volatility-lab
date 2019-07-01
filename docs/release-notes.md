@@ -13,6 +13,9 @@ quotes and includes a separate historical research tab.
 - Compare raw SVI with calendar-constrained joint SSVI. The joint model passed
   the independent normalized-call audit on six historical SPXW sessions,
   with higher withheld-strike IV error on every session.
+- Inspect 126 archive-based SPXW expiry reconciliations and two Tesla series
+  migrated together under OCC memo 50828. Historical replay reconstructs the
+  full workload and re-trains the three frozen model seeds.
 - Inspect 90 historical pilot comparisons across three seeds on 127 source
   sessions. The 33-date strategy holdout yielded an inconclusive improvement
   over the credit-spread baseline. [Historical options data](https://historicaldata.net/options.html)

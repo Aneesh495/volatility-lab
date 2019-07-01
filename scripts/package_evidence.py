@@ -31,7 +31,7 @@ def pack(build: Path, output: Path) -> None:
         names |= {path.relative_to(build).as_posix() for path in (build / "negative-controls").rglob("*.json")}
         for name in sorted(names):
             archive.write(build / name, "acceptance/" + name)
-        for name in ("historical-pilot.json", "calibration-pilot.json"):
+        for name in ("historical-pilot.json", "calibration-pilot.json", "reference-pilot.json"):
             archive.write(ROOT / "docs" / "evidence" / name, "acceptance/" + name)
         archive.write(ROOT / "docs/evidence/index.json", "acceptance/index.json")
     notes = (ROOT / "docs/release-notes.md").read_text()

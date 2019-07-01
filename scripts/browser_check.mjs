@@ -122,6 +122,9 @@ try {
   assert.equal(await page.locator("#research-rows tr").count(), 30);
   assert.equal(await page.locator("#forecast-rows tr").count(), 4);
   assert.equal(await page.locator("#surface-rows tr").count(), 6);
+  assert.equal(await page.locator("#expiry-audit-rows tr").count(), 2);
+  await waitForText("#expiry-audit-rows", "126");
+  await waitForText("#split-audit-summary", "TSLA 3-for-1 split");
   await page.getByLabel("Choose forecast seed").selectOption("43");
   await waitForText("#research-rows", "$643.98");
   await page.screenshot({path: resolve(output, "research.png"), fullPage: true});
