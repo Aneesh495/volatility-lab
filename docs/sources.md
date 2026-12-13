@@ -6,6 +6,7 @@
 | [Cboe SPX specifications](https://www.cboe.com/tradable-products/sp-500/spx-options/spx-specifications/) and [SET method](https://cdn.cboe.com/resources/spx/Settlement_of_Standard_AM-Settled_SP_500_Index_Options.pdf) | Contract-family and opening-vs-closing settlement references. | Reference only. |
 | [Cboe quote intervals](https://datashop.cboe.com/option-quote-intervals) | Quote snapshots support bounded scenario modeling. | Reference only. |
 | [HistoricalData.net options sample](https://historicaldata.net/options.html) | July–December 2022, KO, SPX, SPXW, SPY and TSLA. Final daily quotes, closing levels and seven-tenor Treasury curves. | [Sample terms](https://historicaldata.net/terms.html#license). Raw data stays local. Public release contains aggregate results and synthetic detail. |
+| [Gatheral and Jacquier](https://arxiv.org/abs/1204.0646) | Sufficient SSVI conditions and saturation shape in the joint fit. | Formula reference. Calibrator, projection and audit are original implementation. |
 | CPython | Standard library for exact-money conversion, streams, ZIPs, JSON, hashes, HTTP, mathematics, and tests. | 3.11+ / PSF. Tested versions appear in per-run evidence. |
 | JavaScript, HTML, CSS, Canvas | Workbench views and charts. | Browser built-ins. No remote fonts or production libraries. |
 | Node.js and Playwright | Syntax checks and browser evidence. | Node 24 / MIT. Playwright 1.66.0 / Apache-2.0. Development only. |

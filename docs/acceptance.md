@@ -10,11 +10,11 @@ checks and historical pilot.
 | Data ingestion and pilot | Passed | 127 pinned sessions and 4,294,301 source rows. Sample prices and Treasury curves stayed local. Aggregate results are public. |
 | Full historical data threshold | Blocked | Six months, stale/quote-time uncertainty, missing certified adjusted contract and final reference history. Full threshold requires at least 24 months and auditable point-in-time data. |
 | Lifecycle and numerical controls | Passed | Synthetic AM/PM settlement, adjusted delivery and borrow, bid/ask execution, atomic margin, convergence, finite-difference Greeks and independent hand arithmetic. |
-| Joint real-surface audit | Failed | Three historical SPXW fit dates expose calendar violations. No sampled butterfly violation on those dates. |
+| Historical surface audit | Passed on pilot | Joint SSVI passes density and independent normalized-call grids on six SPXW sessions. Raw SVI calendar flags remain visible. Joint IV fit is weaker on all six withheld-strike panels. |
 | Training and strategy pilot | Passed | Three optimizer seeds, 90 outcomes, baseline comparisons and cost/assignment sensitivities. Evidence covers one six-month source. |
 | Stable profitability gate | Failed | Forecast paper PnL is positive under the reference assumptions. Paired block intervals include zero, and coverage remains incomplete. |
 | Full original-build volume | Unmet | Substantive source and reviewable Git history are below the brief's requested minimums. |
-| Stable release | Blocked | Full historical coverage, real-surface calibration, release-scale volume and decisive profitability remain open. |
+| Stable release | Blocked | Full historical coverage, release-scale volume and decisive profitability remain open. |
 
 See the [pilot report](pilot.md), [runbook](runbook.md) and [evidence index](evidence/index.json).
 The packaged source, browser evidence, benchmark data and synthetic bundle

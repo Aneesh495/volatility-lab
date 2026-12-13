@@ -40,6 +40,10 @@ $1,000-per-date risk budget over 33 holdout dates. The date-blocked improvement
 interval included zero. The data lack exact quote clocks, exchange fill
 evidence, and a full study window. [Historical pilot](docs/pilot.md)
 
+Joint SSVI passed calendar and butterfly audits on six historical SPXW
+sessions. Raw SVI fit the held-aside strikes more closely on every session.
+[Surface comparison](docs/calibration.md)
+
 | Workflow | Entry point |
 |---|---|
 | Check setup | `make bootstrap`, `make doctor` |

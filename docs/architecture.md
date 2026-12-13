@@ -74,7 +74,10 @@ strike/forward. A weighted Huber objective reduces the effect of noisy
 quotes. The fitter bounds parameters and penalizes negative density factors.
 The independent audit checks calendar and butterfly conditions at 81
 log-moneyness points per slice. Cross-expiry monotonicity is measured and
-violations are retained. The workbench labels passing results by audit grid.
+violations are retained. Joint SSVI uses monotone ATM variance and bounded shape parameters to
+preserve the model's theoretical static no-arbitrage bounds. A
+separate normalized call audit evaluates the fit between maturities.
+The workbench distinguishes the two models and displays sampled evidence.
 Execution continues to depend on admissible quotes.
 
 The research pipeline keeps option mids for model estimation and uses bid/ask

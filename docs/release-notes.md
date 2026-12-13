@@ -10,12 +10,15 @@ quotes and includes a separate historical research tab.
   through the ledger. Inspect implied volatility, Greeks and payoff.
 - Reproduce eight evidence scenarios and ten verifier rejection controls
   with the runnable code and the acceptance ZIP.
+- Compare raw SVI with calendar-constrained joint SSVI. The joint model passed
+  the independent normalized-call audit on six historical SPXW sessions,
+  with higher withheld-strike IV error on every session.
 - Inspect 90 historical pilot comparisons across three seeds on 127 source
   sessions. The 33-date strategy holdout yielded an inconclusive improvement
   over the credit-spread baseline. [Historical options data](https://historicaldata.net/options.html)
 
-The full data threshold, historical calendar-arbitrage audit, decisive
-profitability and requested source/history volume remain open. This is a
+The full data threshold, decisive profitability and requested source/history
+volume remain open. This is a
 simulation-only prerelease.
 
 The acceptance ZIP contains browser screenshots, tests, numerical timing,

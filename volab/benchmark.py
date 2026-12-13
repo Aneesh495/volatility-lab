@@ -15,19 +15,20 @@ from .sim import inspect, simulate, sources
 def benchmark(trials: int = 9) -> dict:
     workloads_ = workloads()
     records = {}
-    for name in ("eight-ledgers", "two-expiry-surface"):
+    for name in ("eight-ledgers", "two-expiry-surfaces"):
         samples = []
         answer = None
         for _ in range(trials):
             gc.collect()
-            if name == "two-expiry-surface":
+            if name == "two-expiry-surfaces":
                 inspect.cache_clear()
             sources()
             start = perf_counter()
             if name == "eight-ledgers":
                 result = {key: simulate(scenario, **params) for key, (scenario, params) in workloads_.items()}
             else:
-                result = inspect("pm-credit")["surface"]
+                chain = inspect("pm-credit")
+                result = {"raw": chain["surface"], "joint": chain["joint_surface"]}
             samples.append(perf_counter() - start)
             signature = digest(canonical(result))
             if answer is not None and signature != answer:
