@@ -123,9 +123,14 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port: int, research_path: Path | None = None) -> None:
     report = read_json(research_path, 5_000_000) if research_path else None
-    calibration = ROOT / "docs" / "evidence" / "calibration-pilot.json"
-    if report is not None and calibration.is_file():
-        report["surface_calibration"] = read_json(calibration, 1_000_000)
+    if report is not None:
+        for key, filename in (("surface_calibration", "calibration-pilot.json"),
+                              ("reference_audit", "reference-pilot.json")):
+            path = ROOT / "docs" / "evidence" / filename
+            if path.is_file():
+                study = read_json(path, 1_000_000)
+                if study.get("archive_sha256") == report.get("input_sha256"):
+                    report[key] = study
     with LabServer(port, report) as server:
         print(f"Volatility Lab at http://127.0.0.1:{server.server_port}", flush=True)
         try:

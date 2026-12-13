@@ -9,7 +9,7 @@ checks and historical pilot.
 | Integrated workbench | Passed | Quote selection, interactive surface and risk views, custom spreads, paper execution, collateral, expiry, cash ledger, and historical results. |
 | Data ingestion and pilot | Passed | 127 pinned sessions and 4,294,301 source rows. Sample prices and Treasury curves stayed local. Aggregate results are public. |
 | Full historical data threshold | Blocked | Six months, stale/quote-time uncertainty, missing certified adjusted contract and final reference history. Full threshold requires at least 24 months and auditable point-in-time data. |
-| Lifecycle and numerical controls | Passed | Synthetic AM/PM settlement, adjusted delivery and borrow, bid/ask execution, atomic margin, convergence, finite-difference Greeks and independent hand arithmetic. |
+| Lifecycle and numerical controls | Passed on pilot | Synthetic AM/PM settlement, plus 126 archived SPXW expiry replays and a two-series OCC split migration. Integer cash matched independent formulas. The public archive alone lacks six AM references. |
 | Historical surface audit | Passed on pilot | Joint SSVI passes density and independent normalized-call grids on six SPXW sessions. Raw SVI calendar flags remain visible. Joint IV fit is weaker on all six withheld-strike panels. |
 | Training and strategy pilot | Passed | Three optimizer seeds, 90 outcomes, baseline comparisons and cost/assignment sensitivities. Evidence covers one six-month source. |
 | Stable profitability gate | Failed | Forecast paper PnL is positive under the reference assumptions. Paired block intervals include zero, and coverage remains incomplete. |

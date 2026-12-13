@@ -5,7 +5,7 @@ ARCHIVE ?= $(OUT)/options_sample_2022H2.zip
 HISTORY ?= $(OUT)/history.json
 PORT ?= 8765
 
-.PHONY: bootstrap doctor build test demo bench acceptance verify docs release serve ingest-chain surface lifecycle-check train test-strategy
+.PHONY: bootstrap doctor build test demo bench acceptance verify docs release serve ingest-chain surface lifecycle-check train test-strategy reference-audit
 bootstrap: doctor
 
 doctor:
@@ -55,3 +55,6 @@ train:
 
 test-strategy:
 	$(PYTHON) -m volab test-strategy "$(HISTORY)" --out "$(OUT)/pilot"
+
+reference-audit:
+	$(PYTHON) -m volab reference-audit "$(HISTORY)" "$(ARCHIVE)" --out "$(OUT)/reference"

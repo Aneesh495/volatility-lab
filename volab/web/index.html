@@ -127,6 +127,16 @@
           </table>
         </div>
       </section>
+      <section id="research-expiry" class="panel research-diagnostics" hidden>
+        <div class="panel-header"><div><h2>Historical expiry replay</h2><p id="expiry-audit-summary"></p></div></div>
+        <div class="table-scroll research-scroll" tabindex="0" aria-label="Scrollable expiry replay results">
+          <table>
+            <thead><tr><th scope="col">Family</th><th scope="col">Listed expiries</th><th scope="col">Reconciled</th><th scope="col">Missing reference</th></tr></thead>
+            <tbody id="expiry-audit-rows"></tbody>
+          </table>
+        </div>
+        <p class="panel-note" id="split-audit-summary"></p>
+      </section>
       <section class="panel research-diagnostics">
         <div class="panel-header"><div><h2>Forecast diagnostics</h2><p>Holdout QLIKE and learned interval coverage by underlying</p></div></div>
         <div class="table-scroll research-scroll" tabindex="0" aria-label="Scrollable forecast diagnostics">

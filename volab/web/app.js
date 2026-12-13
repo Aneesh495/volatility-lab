@@ -424,6 +424,20 @@ async function changeView(view) {
         byId("surface-rows").append(result);
       }
     }
+    const references = summary.reference_audit;
+    if (references) {
+      byId("research-expiry").hidden = false;
+      byId("expiry-audit-summary").textContent = "Archived bid/ask and expiry cash checks";
+      for (const [family, data] of Object.entries(references.expiry_cases)) {
+        const row = element("tr");
+        for (const text of [family, data.listed_expiries, data.reconciled_ledgers ?? 0,
+          data.missing_reference ?? 0]) row.append(element("td", text));
+        byId("expiry-audit-rows").append(row);
+      }
+      const split = references.corporate_action;
+      byId("split-audit-summary").textContent = "TSLA " + split.quantity_multiplier + "-for-1 split · "
+        + split.mapped_series + " series migrated under " + split.notice;
+    }
     showResearch();
   } catch (error) {
     status("research-summary", error.message, true);

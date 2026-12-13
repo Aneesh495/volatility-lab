@@ -44,6 +44,10 @@ Joint SSVI passed calendar and butterfly audits on six historical SPXW
 sessions. Raw SVI fit the held-aside strikes more closely on every session.
 [Surface comparison](docs/calibration.md)
 
+The reference study reconciles 126 archived SPXW expiry cases and replays
+the multileg Tesla split with official contract terms.
+[Historical expiry and split replay](docs/reference-replay.md)
+
 | Workflow | Entry point |
 |---|---|
 | Check setup | `make bootstrap`, `make doctor` |
