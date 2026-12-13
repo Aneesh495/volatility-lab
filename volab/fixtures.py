@@ -1,11 +1,12 @@
 """Redistributable known-truth point-in-time scenarios."""
 
 from dataclasses import asdict, replace
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from math import exp, log
 
 from .domain import Contract, Quote, Reference, timestamp
 from .pricing import Market, american, european
+from .sessions import Schedule, Session
 
 ENTRY = "2025-01-17T15:45:00-05:00"
 EARLY = "2025-01-22T15:55:00-05:00"
@@ -18,14 +19,13 @@ NEAR = "2025-02-21"
 FAR = "2025-03-21"
 
 
+CALENDAR = Schedule(tuple(Session(date.fromisoformat(day)) for day in (
+    "2025-02-20", NEAR, "2025-03-20", FAR
+)))
+
+
 def contract(root: str, expiry: str, right: str, strike: int, **terms) -> Contract:
-    am = root == "SPX"
-    pm_reference = f"{expiry}T16:00:00-05:00" if expiry < "2025-03-09" else f"{expiry}T16:00:00-04:00"
-    if am and expiry != NEAR:
-        raise ValueError("fixture provides one AM series calendar")
-    reference = f"{expiry}T09:30:00-05:00" if am else pm_reference
-    last_trade = "2025-02-20T16:15:00-05:00" if am else pm_reference
-    cutoff = reference if am else f"{expiry}T17:15:00{pm_reference[-6:]}"
+    last_trade, cutoff, reference = CALENDAR.expiration_clocks(root, expiry)
     return Contract(root, terms.pop("version", 1), right, strike * 1000, expiry,
                     last_trade, cutoff, reference, **terms)
 
@@ -89,8 +89,7 @@ def sample() -> tuple[dict[str, Contract], dict[str, Quote]]:
 
 def expiration(c: Contract, value_cents: int) -> tuple[str, Reference]:
     observed = c.reference_at
-    dt = datetime.fromisoformat(observed)
-    known = dt.replace(minute=dt.minute + 7).isoformat()
+    known = (datetime.fromisoformat(observed) + timedelta(minutes=7)).isoformat()
     at = max((c.cutoff_at, known), key=timestamp)
     return at, Reference(c.root, c.expiry, c.product.reference, value_cents, observed, known)
 
