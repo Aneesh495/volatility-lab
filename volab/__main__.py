@@ -1,0 +1,101 @@
+"""Stable command-line entry points for the workbench, ingestion, and replay."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from .evidence import negative_controls, payload, verify, write_bundle
+from .history import read_archive
+from .io import read_json, write_json
+from .provenance import ROOT, host, identify
+from .research import pilot
+from .server import serve
+from .sim import SCENARIOS, inspect, simulate
+
+
+def arguments(argv=None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="volatility-lab", description="Simulation-only options research")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor")
+    web = commands.add_parser("serve")
+    web.add_argument("--port", type=int, default=8765)
+    web.add_argument("--research", type=Path)
+    demo = commands.add_parser("demo")
+    demo.add_argument("--out", type=Path, default=Path("build/evidence"))
+    check = commands.add_parser("verify")
+    check.add_argument("bundle", type=Path)
+    controls = commands.add_parser("negative-controls")
+    controls.add_argument("bundle", type=Path)
+    controls.add_argument("--out", type=Path, default=Path("build/negative-controls"))
+    chain = commands.add_parser("ingest-chain")
+    chain.add_argument("archive", type=Path)
+    chain.add_argument("--out", type=Path, default=Path("build/history.json"))
+    surface = commands.add_parser("surface")
+    surface.add_argument("--scenario", choices=SCENARIOS, default="pm-credit")
+    surface.add_argument("--out", type=Path, default=Path("build/surface.json"))
+    lifecycle = commands.add_parser("lifecycle-check")
+    lifecycle.add_argument("--scenario", choices=SCENARIOS)
+    forecast = commands.add_parser("train")
+    forecast.add_argument("history", type=Path)
+    forecast.add_argument("--out", type=Path, default=Path("build/pilot"))
+    strategy = commands.add_parser("test-strategy")
+    strategy.add_argument("history", type=Path)
+    strategy.add_argument("--out", type=Path, default=Path("build/pilot"))
+    return parser.parse_args(argv)
+
+
+def dispatch(args: argparse.Namespace):
+    match args.command:
+        case "doctor":
+            return {"version": sys.version, "source": identify(), "environment": host(),
+                    "runtime_dependencies": [], "profiles": ["synthetic", "historical-pilot"]}
+        case "serve":
+            report = args.research
+            if report is None:
+                bundled = ROOT / "docs" / "evidence" / "historical-pilot.json"
+                if bundled.is_file():
+                    report = bundled
+            serve(args.port, report)
+        case "demo":
+            run = payload()
+            write_bundle(args.out, run)
+            return {"bundle": str(args.out), "run_id": run["run_id"],
+                    "scenarios": {key: row["pnl_cents"] for key, row in run["runs"].items()}}
+        case "verify":
+            return verify(args.bundle)
+        case "negative-controls":
+            result = negative_controls(args.bundle, args.out)
+            write_json(args.out / "observed.json", result)
+            return result
+        case "ingest-chain":
+            result = read_archive(args.archive, args.out)
+            return {key: value for key, value in result.items() if key != "days"}
+        case "surface":
+            result = inspect(args.scenario)["surface"]
+            write_json(args.out, result)
+            return {"slices": len(result["slices"]), "output": str(args.out), "audit": result["audit"]}
+        case "lifecycle-check":
+            if args.scenario:
+                return simulate(args.scenario)
+            return {key: simulate(key) for key in SCENARIOS}
+        case "train" | "test-strategy":
+            result = pilot(args.history, args.out)
+            return {"run_id": result["run_id"], "output": str(args.out), "rows": result["forecast_rows"],
+                    "seeds": result["optimizer_updates"], "profit_claim": result["experiments"]["profit_claim"]}
+    raise ValueError("unknown command")
+
+
+def main(argv=None) -> int:
+    try:
+        result = dispatch(arguments(argv))
+        if result is not None:
+            print(json.dumps(result, sort_keys=True, indent=2, allow_nan=False))
+    except (ValueError, KeyError, OSError, TypeError) as error:
+        print(f"Volatility Lab: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
