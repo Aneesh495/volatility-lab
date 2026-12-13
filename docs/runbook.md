@@ -39,7 +39,9 @@ aggregate output allowed by the provider terms.
 
 ```sh
 make ingest-chain ARCHIVE=/path/to/options_sample_2022H2.zip
+make train
 make test-strategy
+python3 -m volab surface --history build/history.json --date 2022-10-14 --root SPXW
 python3 -m volab serve --research build/pilot/pilot-summary.json
 ```
 
@@ -59,7 +61,9 @@ and checksum manifest. Run `sha256sum -c SHA256SUMS` or
 `shasum -a 256 -c SHA256SUMS` in the download directory. Unpack the runnable
 archive into a clean directory. Run `python3 -m volab demo` and
 `python3 -m volab verify build/evidence`. The independent release evidence ZIP
-can also be replayed against the same packaged source.
+can also be replayed against the same packaged source. For build provenance, run
+`gh attestation verify volatility-lab-runnable.zip -R Aneesh495/volatility-lab`
+and repeat for the acceptance ZIP.
 
 To simulate packaging without publication, use `make release` from a clean
 checkout. It writes to an ignored build directory. The preview workflow
