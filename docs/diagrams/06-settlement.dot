@@ -1,0 +1,18 @@
+digraph Lab {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Expiration exercise and assignment", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
+  edge [color="#4b7283", arrowsize=0.7];
+  position [label="Open option"];
+  settle [label="Known reference after cutoff"];
+  value [label="Compare aggregate intrinsic to threshold"];
+  lapse [label="Lapse and remove"];
+  exercise [label="Long exercise or short assignment"];
+  cash [label="Cash transfer"];
+  stock [label="Deliver shares and strike cash"];
+  position -> settle;
+  settle -> value;
+  value -> lapse;
+  value -> exercise;
+  exercise -> cash;
+  exercise -> stock;
+}

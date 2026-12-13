@@ -1,0 +1,19 @@
+digraph Lab {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Historical ingestion and purged training", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
+  edge [color="#4b7283", arrowsize=0.7];
+  zip [label="Pinned sample ZIP"];
+  streams [label="Stream member and check hashes"];
+  policy [label="Known-at and adjusted series filters"];
+  purge [label="Purge feature, expiry and label windows"];
+  weights [label="Three optimizer seeds"];
+  baseline [label="Persistence and EWMA"];
+  holdout [label="Holdout and TSLA transfer metrics"];
+  zip -> streams;
+  streams -> policy;
+  policy -> purge;
+  purge -> weights;
+  purge -> baseline;
+  weights -> holdout;
+  baseline -> holdout;
+}

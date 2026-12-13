@@ -64,7 +64,7 @@ The ideal European benchmark is a prepaid-forward Black–Scholes calculation.
 American prices come from a recombining equal-probability lattice with exact
 one-step forward expectation. The dated dividend approximation separates the
 present value of known dividends, adds the remaining escrow at each exercise
-node, and checks early exercise. The undiscounted discrete-dividend approximation
+node, and checks early exercise. The escrowed discrete-dividend approximation
 can be weak near a large ex-date or unusual exercise boundary.
 
 Raw SVI models total variance as a nonnegative smooth function of log

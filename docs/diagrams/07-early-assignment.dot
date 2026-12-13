@@ -1,0 +1,19 @@
+digraph Lab {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="American exercise and carried stock", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
+  edge [color="#4b7283", arrowsize=0.7];
+  state [label="Intrinsic and time value"];
+  incentive [label="Dividend or carrying incentive"];
+  lottery [label="Seeded short assignment draw"];
+  long [label="Voluntary long exercise"];
+  inventory [label="Integer delivery and strike cash"];
+  carry [label="Short-stock borrow and dividend"];
+  unwind [label="Bid or ask unwind"];
+  state -> lottery;
+  incentive -> lottery;
+  state -> long;
+  lottery -> inventory;
+  long -> inventory;
+  inventory -> carry;
+  carry -> unwind;
+}

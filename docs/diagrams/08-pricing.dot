@@ -1,0 +1,18 @@
+digraph Lab {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.38, label="Pricing and risk calculation", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", color="#385a70", fillcolor="#edf6fb", fontname="Helvetica", margin="0.14,0.10"];
+  edge [color="#4b7283", arrowsize=0.7];
+  input [label="Spot, strike, rate, term, dividends"];
+  ideal [label="Ideal European model"];
+  tree [label="American exercise lattice"];
+  iv [label="Implied volatility inversion"];
+  greeks [label="Analytic or finite-difference risk"];
+  verify [label="Independent hand tree and Greeks checks"];
+  input -> ideal;
+  input -> tree;
+  ideal -> iv;
+  tree -> iv;
+  ideal -> greeks;
+  tree -> greeks;
+  greeks -> verify [style=dashed];
+}
