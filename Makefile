@@ -38,7 +38,7 @@ docs:
 	$(PYTHON) scripts/render_diagrams.py --check
 
 release:
-	$(PYTHON) scripts/package_release.py --out "$(OUT)/release"
+	$(PYTHON) -m scripts.package_release --out "$(OUT)/release"
 
 ingest-chain:
 	$(PYTHON) -m volab ingest-chain "$(ARCHIVE)" --out "$(HISTORY)"
