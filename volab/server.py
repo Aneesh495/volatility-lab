@@ -9,6 +9,7 @@ from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
 
 from .io import canonical, read_json, strict_loads
+from .provenance import ROOT
 from .sim import SCENARIOS, inspect, order_legs, simulate
 
 
@@ -122,6 +123,9 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port: int, research_path: Path | None = None) -> None:
     report = read_json(research_path, 5_000_000) if research_path else None
+    calibration = ROOT / "docs" / "evidence" / "calibration-pilot.json"
+    if report is not None and calibration.is_file():
+        report["surface_calibration"] = read_json(calibration, 1_000_000)
     with LabServer(port, report) as server:
         print(f"Volatility Lab at http://127.0.0.1:{server.server_port}", flush=True)
         try:

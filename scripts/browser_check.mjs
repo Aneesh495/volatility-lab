@@ -45,7 +45,13 @@ try {
   assert.equal(await page.locator("#audit").textContent(), "Grid audit passed");
   assert.ok(await page.locator("#smile-chart").evaluate(canvas => canvas.toDataURL().length > 3000));
   await page.screenshot({path: resolve(output, "workbench.png"), fullPage: true});
-  observed.push({case: "default vertical", pnl_cents: -53630, screenshot: "workbench.png"});
+  await page.getByLabel("Model", {exact: true}).selectOption("joint");
+  await waitForText("#audit", "Call audit passed");
+  await page.screenshot({path: resolve(output, "joint-surface.png"), fullPage: true});
+  await page.getByLabel("Model", {exact: true}).selectOption("raw");
+  await waitForText("#audit", "Grid audit passed");
+  observed.push({case: "default vertical and joint surface", pnl_cents: -53630,
+    screenshot: "workbench.png", joint_surface_screenshot: "joint-surface.png"});
 
   // Use the ticket's normal tab order and keyboard activation.
   await page.locator("#debit").focus();
@@ -115,6 +121,7 @@ try {
   await waitForText("#research-summary", "127 sessions");
   assert.equal(await page.locator("#research-rows tr").count(), 30);
   assert.equal(await page.locator("#forecast-rows tr").count(), 4);
+  assert.equal(await page.locator("#surface-rows tr").count(), 6);
   await page.getByLabel("Choose forecast seed").selectOption("43");
   await waitForText("#research-rows", "$643.98");
   await page.screenshot({path: resolve(output, "research.png"), fullPage: true});

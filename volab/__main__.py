@@ -8,6 +8,7 @@ import sys
 from .evidence import negative_controls, payload, verify, write_bundle
 from .history import ROOTS, historical_surface, read_archive
 from .historical_replay import verify_pilot
+from .joint_surface import compare_models
 from .io import read_json, write_json
 from .provenance import ROOT, host, identify
 from .research import pilot, train_only
@@ -34,6 +35,7 @@ def arguments(argv=None) -> argparse.Namespace:
     chain.add_argument("--out", type=Path, default=Path("build/history.json"))
     surface = commands.add_parser("surface")
     surface.add_argument("--scenario", choices=SCENARIOS, default="pm-credit")
+    surface.add_argument("--model", choices=("raw", "joint"), default="raw")
     surface.add_argument("--history", type=Path)
     surface.add_argument("--date")
     surface.add_argument("--root", choices=ROOTS, default="SPXW")
@@ -82,14 +84,17 @@ def dispatch(args: argparse.Namespace):
             if args.history is None:
                 if args.date is not None:
                     raise ValueError("historical surface requires --history and --date")
-                result = inspect(args.scenario)["surface"]
+                key = "joint_surface" if args.model == "joint" else "surface"
+                result = inspect(args.scenario)[key]
             else:
                 data = read_json(args.history, 120_000_000)
                 selected = next((row for row in data["days"] if row["date"] == args.date), None)
                 if selected is None or args.root not in selected["markets"]:
                     raise ValueError("requested historical session or root is unavailable")
-                result = {"date": args.date, "root": args.root, "input_sha256": data["input_sha256"],
-                          **historical_surface(selected, args.root)}
+                fit = historical_surface(selected, args.root)
+                if args.model == "joint":
+                    fit = compare_models(fit)
+                result = {"date": args.date, "root": args.root, "input_sha256": data["input_sha256"], **fit}
             write_json(args.out, result)
             return {"slices": len(result["slices"]), "output": str(args.out), "audit": result["audit"]}
         case "lifecycle-check":
