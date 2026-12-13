@@ -7,6 +7,7 @@ import sys
 
 from .evidence import negative_controls, payload, verify, write_bundle
 from .history import ROOTS, historical_surface, read_archive
+from .historical_replay import verify_pilot
 from .io import read_json, write_json
 from .provenance import ROOT, host, identify
 from .research import pilot, train_only
@@ -45,6 +46,9 @@ def arguments(argv=None) -> argparse.Namespace:
     strategy = commands.add_parser("test-strategy")
     strategy.add_argument("history", type=Path)
     strategy.add_argument("--out", type=Path, default=Path("build/pilot"))
+    check_pilot = commands.add_parser("verify-pilot")
+    check_pilot.add_argument("history", type=Path)
+    check_pilot.add_argument("directory", type=Path)
     return parser.parse_args(argv)
 
 
@@ -92,6 +96,8 @@ def dispatch(args: argparse.Namespace):
             if args.scenario:
                 return simulate(args.scenario)
             return {key: simulate(key) for key in SCENARIOS}
+        case "verify-pilot":
+            return verify_pilot(args.history, args.directory)
         case "train":
             return train_only(args.history, args.out)
         case "test-strategy":

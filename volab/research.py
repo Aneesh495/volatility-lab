@@ -42,7 +42,8 @@ def pilot(data_path: Path, output: Path) -> dict:
     models, forecast = train_all(examples)
     fit_seconds = perf_counter() - fit_start
     strategy_start = perf_counter()
-    results = experiments(data["days"], examples, models)
+    execution_trace = []
+    results = experiments(data["days"], examples, models, execution_trace)
     strategy_seconds = perf_counter() - strategy_start
     surfaces = []
     for date in SURFACE_DATES:
@@ -77,6 +78,7 @@ def pilot(data_path: Path, output: Path) -> dict:
     write_json(output / "pilot-summary.json", rollup)
     write_json(output / "pilot-local-details.json", {
         "source": rollup["source"], "archive_sha256": SAMPLE_SHA, "model_fits": forecast,
+        "execution_trace": execution_trace,
         "example_keys": [[row.date, row.root, row.split, row.known_at, row.expiry, row.label_end]
                          for row in examples],
     })
