@@ -61,7 +61,7 @@ def replay_run(truth: dict, report: dict) -> dict:
     before = timestamp(truth["at"])
     references = {(row["root"], row["expiry"]): row for row in report["settlement_references"]}
     observed_refs = set()
-    applied_notices = set()
+    retired = set()
     limits = report["limits"]
     params = report["parameters"]
     require(report["initial_cash_cents"] == cash, "opening cash mismatch")
@@ -115,30 +115,46 @@ def replay_run(truth: dict, report: dict) -> dict:
             entry_cash, entry_margin = cash - truth["initial_cash_cents"], collateral(positions, contracts)
             require(entry_margin is not None and cash >= entry_margin, "insufficient collateral")
             require(event["cash_delta_cents"] == cash - old_cash, "entry cash mismatch")
-        elif kind == "adjustment":
+        elif kind in {"adjustment", "adjustment-batch"}:
             lifecycle_seen = True
             notice = event["notice_id"]
-            require(notice in truth["corporate_actions"] and notice not in applied_notices,
-                    "unknown or repeated corporate action")
-            action = truth["corporate_actions"][notice]
-            require(all(event[key] == expected for key, expected in action.items()), "corporate-action terms changed")
-            previous, successor = (contracts[action[key]] for key in ("previous", "successor"))
-            require(timestamp(action["published_at"]) <= timestamp(action["effective_at"]) <= clock
-                    < timestamp(previous["last_trade_at"]), "corporate action before effective time")
-            require(previous["version"] < successor["version"]
-                    and all(previous[key] == successor[key] for key in ("root", "expiry", "right", "reference_at")),
-                    "invalid corporate-action successor")
-            held = positions[action["previous"]]
-            moved = Fraction(held * action["numerator"], action["denominator"])
-            require(held and moved.denominator == 1 and event["previous_quantity"] == held
-                    and event["converted_quantity"] == moved.numerator, "inexact corporate-action conversion")
-            require(event["deliverable_shares"] == successor["shares"]
-                    and event["premium_multiplier"] == successor["multiplier"]
-                    and event["cash_in_lieu_cents"] == successor["cash_deliverable_cents"]
-                    and event["cash_delta_cents"] == 0, "corporate-action deliverable mismatch")
-            positions[action["previous"]] = 0
-            positions[action["successor"]] += moved.numerator
-            applied_notices.add(notice)
+            records = truth["corporate_actions"].get(notice)
+            require(records is not None and event["cash_delta_cents"] == 0, "unknown corporate action")
+            transfers = event["adjustments"] if kind == "adjustment-batch" else [event]
+            published = records if isinstance(records, list) else [records]
+            lookups = {record["previous"]: record for record in published}
+            previous = {transfer["previous"] for transfer in transfers}
+            successors = {transfer["successor"] for transfer in transfers}
+            require(len(previous) == len(successors) == len(transfers) and not previous & successors
+                    and bool(transfers) and (kind == "adjustment" or len(transfers) > 1),
+                    "invalid corporate-action batch")
+            for transfer in transfers:
+                key = transfer["previous"]
+                require(key in lookups and key not in retired and transfer["successor"] not in retired,
+                        "unknown or repeated corporate action")
+                action = lookups[key]
+                require(all(transfer[field] == expected for field, expected in action.items()),
+                        "corporate-action terms changed")
+                prior, successor = (contracts[action[field]] for field in ("previous", "successor"))
+                require(timestamp(action["published_at"]) <= timestamp(action["effective_at"]) <= clock
+                        < timestamp(prior["last_trade_at"]), "corporate action before effective time")
+                require(prior["version"] < successor["version"] and prior["root"] not in {"SPX", "SPXW", "XSP"}
+                        and all(prior[field] == successor[field]
+                                for field in ("root", "expiry", "right", "reference_at", "cutoff_at")),
+                        "invalid corporate-action successor")
+                held = positions[key]
+                moved = Fraction(held * action["numerator"], action["denominator"])
+                require(held and moved.denominator == 1 and transfer["previous_quantity"] == held
+                        and transfer["converted_quantity"] == moved.numerator
+                        and 0 < abs(moved.numerator) <= 1000, "inexact corporate-action conversion")
+                require(transfer["deliverable_shares"] == successor["shares"]
+                        and transfer["premium_multiplier"] == successor["multiplier"]
+                        and transfer["cash_in_lieu_cents"] == successor["cash_deliverable_cents"]
+                        and transfer["cash_delta_cents"] == 0, "corporate-action deliverable mismatch")
+                positions[key] = 0
+                positions[action["successor"]] += moved.numerator
+                require(abs(positions[action["successor"]]) <= 1000, "adjustment exceeded position limit")
+            retired.update(previous)
         elif kind in {"early", "expiry"}:
             lifecycle_seen = True
             if kind == "expiry":

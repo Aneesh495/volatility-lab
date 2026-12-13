@@ -207,27 +207,49 @@ class Book:
         self.stock[underlying] = self.stock.get(underlying, 0) + change["shares_delta"]
 
     def adjust(self, as_of: str, action: Adjustment) -> None:
+        self.adjust_batch(as_of, (action,))
+
+    def adjust_batch(self, as_of: str, actions: Iterable[Adjustment]) -> None:
         self.check_clock(as_of)
-        prior = self.contracts.get(action.previous)
-        updated = self.contracts.get(action.successor)
-        held = self.options.get(action.previous, 0)
-        if prior is None or updated is None or not held:
-            raise ValueError("unrecognized adjustment or no predecessor position")
-        if any(event["type"] == "adjustment" and event["notice_id"] == action.notice_id
-               for event in self.events):
-            raise ValueError("corporate action already recorded")
-        quantity = action.quantity(prior, updated, held, as_of)
-        next_quantity = self.options.get(updated.key, 0) + quantity
-        if abs(next_quantity) > MAX_CONTRACTS:
-            raise ValueError("adjusted position exceeds limit")
-        self.options[prior.key] = 0
-        self.retired_contracts.add(prior.key)
-        self.options[updated.key] = next_quantity
-        self.record("adjustment", as_of, {
-            **asdict(action), "previous_quantity": held, "converted_quantity": quantity,
-            "cash_delta_cents": 0, "deliverable_shares": updated.shares,
-            "premium_multiplier": updated.multiplier, "cash_in_lieu_cents": updated.cash_deliverable_cents,
-        })
+        batch = tuple(actions)
+        if not 1 <= len(batch) <= 1000:
+            raise ValueError("invalid corporate-action batch size")
+        previous = {action.previous for action in batch}
+        successors = {action.successor for action in batch}
+        notice = batch[0].notice_id, batch[0].published_at, batch[0].effective_at
+        if (len(previous) != len(batch) or len(successors) != len(batch) or previous & successors
+                or any((action.notice_id, action.published_at, action.effective_at) != notice for action in batch)):
+            raise ValueError("incompatible corporate-action batch")
+
+        next_options = dict(self.options)
+        changes = []
+        for action in batch:
+            if action.previous in self.retired_contracts or action.successor in self.retired_contracts:
+                raise ValueError("corporate action targets a retired contract")
+            prior = self.contracts.get(action.previous)
+            updated = self.contracts.get(action.successor)
+            held = self.options.get(action.previous, 0)
+            if prior is None or updated is None or not held:
+                raise ValueError("unrecognized adjustment or no predecessor position")
+            quantity = action.quantity(prior, updated, held, as_of)
+            next_quantity = next_options.get(updated.key, 0) + quantity
+            if abs(next_quantity) > MAX_CONTRACTS:
+                raise ValueError("adjusted position exceeds limit")
+            next_options[prior.key] = 0
+            next_options[updated.key] = next_quantity
+            changes.append({
+                **asdict(action), "previous_quantity": held, "converted_quantity": quantity,
+                "cash_delta_cents": 0, "deliverable_shares": updated.shares,
+                "premium_multiplier": updated.multiplier,
+                "cash_in_lieu_cents": updated.cash_deliverable_cents,
+            })
+        self.options = next_options
+        self.retired_contracts.update(previous)
+        if len(changes) == 1:
+            self.record("adjustment", as_of, changes[0])
+        else:
+            self.record("adjustment-batch", as_of, {"notice_id": notice[0], "adjustments": changes,
+                                                  "cash_delta_cents": 0})
 
     def early(self, as_of: str, key: str, spot_cents: int, continuation_cents: int,
               incentive_cents: int, seed: int, exercise_count: int | None = None) -> None:
