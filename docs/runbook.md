@@ -41,6 +41,7 @@ aggregate output allowed by the provider terms.
 make ingest-chain ARCHIVE=/path/to/options_sample_2022H2.zip
 make train
 make test-strategy
+python3 -m volab verify-pilot build/history.json build/pilot
 python3 -m volab surface --history build/history.json --date 2022-10-14 --root SPXW
 python3 -m volab serve --research build/pilot/pilot-summary.json
 ```

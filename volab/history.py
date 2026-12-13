@@ -18,6 +18,7 @@ from .sessions import EASTERN
 
 SAMPLE_URL = "https://historicaldata.net/file/options_sample_2022H2.zip"
 SAMPLE_SHA = "8517b069f4d41e44f950dc79a3cdab694359b0fae91664190011e39dd8e48b76"
+NORMALIZED_SHA = "2bce9b3260a3e8b79e88111c900bc9e986758fff8f661b2d535e0dfcf3ccaac2"
 ROOTS = ("KO", "SPX", "SPXW", "SPY", "TSLA")
 OSI = re.compile(r"([A-Z0-9]{1,6})(\d{6})([CP])(\d{8})")
 

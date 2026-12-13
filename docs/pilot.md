@@ -60,7 +60,8 @@ markets cannot substitute for a full study across unrelated assets.
 The [published aggregate](evidence/historical-pilot.json) records the pilot's
 exact source, model identities, source archive and normalized SHA-256 hashes,
 run ID, seed counts, grouped statistics, and measured wall times. Private
-output from `make test-strategy` includes optimizer update logs and split
-identities. Use the provider sample linked in the [data registry](sources.md)
+output from `make test-strategy` includes optimizer updates, split identities and per-attempt traces. The
+independent historical verifier checks source hashes, model identities,
+quote-side execution, collateral, imputed losses, and grouped intervals. Use the provider sample linked in the [data registry](sources.md)
 and follow the [runbook](runbook.md). Result comparison tolerates insignificant
 floating-point differences across CPython and CPU math libraries.
