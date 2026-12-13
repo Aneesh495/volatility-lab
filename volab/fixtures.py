@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 from datetime import date, datetime, timedelta
 from math import exp, log
 
+from .adjustments import Adjustment
 from .domain import Contract, Quote, Reference, timestamp
 from .pricing import Market, american, european
 from .sessions import Schedule, Session
@@ -98,10 +99,19 @@ def quote_id(quotes: dict[str, Quote], c: Contract) -> str:
     return next(key for key, quote in quotes.items() if quote.contract == c.key)
 
 
+def adjustment() -> Adjustment:
+    old = contract("SPY", NEAR, "C", 480)
+    updated = contract("SPY", NEAR, "C", 480, version=2, multiplier=80, shares=90,
+                       cash_deliverable_cents=1250)
+    return Adjustment("SYNTHETIC-SPY-DELIVERABLE-01", old.key, updated.key,
+                      "2025-01-21T15:55:00-05:00", EARLY)
+
+
 def registry() -> dict:
     contracts, quotes = sample()
     return {
         "kind": "synthetic-known-truth", "at": ENTRY, "initial_cash_cents": START_CASH,
         "contracts": {key: asdict(c) for key, c in contracts.items()},
+        "corporate_actions": {adjustment().notice_id: asdict(adjustment())},
         "quotes": {key: asdict(q) for key, q in quotes.items()},
     }

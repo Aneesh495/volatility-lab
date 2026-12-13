@@ -5,7 +5,7 @@ from functools import lru_cache
 
 from .domain import Quote, Reference, timestamp
 from .fixtures import (EARLY, ENTRY, FAR, LATER, NEAR, RATE, SPOT, START_CASH, YIELD,
-                       contract, expiration, market, quote_id, sample)
+                       adjustment, contract, expiration, market, quote_id, sample)
 from .ledger import Book, Leg, Limits
 from .pricing import analytic_greeks, attribution, finite_greeks, implied
 from .surface import sample_smile
@@ -20,6 +20,9 @@ SCENARIOS = {
     "spy-adjusted": {"title": "Adjusted SPY assignment", "root": "SPY", "expiry": NEAR,
                      "spot_cents": 50000, "settle_cents": 50800,
                      "legs": (("C", 480, -1), ("C", 500, 1))},
+    "spy-migrate": {"title": "SPY corporate-action migration", "root": "SPY", "expiry": NEAR,
+                    "spot_cents": 50000, "settle_cents": 50800,
+                    "legs": (("C", 480, -1), ("C", 500, 1))},
     "spy-put": {"title": "SPY physical put spread", "root": "SPY", "expiry": NEAR,
                 "spot_cents": 50000, "settle_cents": 49200,
                 "legs": (("P", 500, 1), ("P", 490, -1))},
@@ -40,7 +43,7 @@ def contract_for(scenario: str, right: str, strike: int):
     return contract(root, expiry, right, strike, shares=100 if root == "SPY" else 0)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=5)
 def inspect(scenario: str) -> dict:
     details = SCENARIOS[scenario]
     contracts, quotes = sources()
@@ -132,8 +135,10 @@ def simulate(scenario: str, settle_cents: int | None = None, fee_cents: int = 65
             grid.append([value, entry_cash + sum(
                 q * options[key].intrinsic_cents(value) for key, q in exposure.items())])
     attribution_rows = []
-    if settle and scenario == "spy-adjusted" and custom_legs is None and exposure:
-        key = contract_for(scenario, "C", 480).key
+    if settle and scenario in {"spy-adjusted", "spy-migrate"} and custom_legs is None and exposure:
+        if scenario == "spy-migrate" and book.options.get(adjustment().previous):
+            book.adjust(EARLY, adjustment())
+        key = adjustment().successor
         if book.options.get(key, 0):
             book.early(EARLY, key, 50000, 662000, 250000, seed)
             if book.stock.get("SPY"):

@@ -74,6 +74,7 @@ class Contract:
     multiplier: int = 100
     shares: int = 100
     cash_deliverable_cents: int = 0
+    underlying_symbol: str | None = None
 
     def __post_init__(self) -> None:
         if self.root not in PRODUCTS or self.right not in {"C", "P"}:
@@ -90,7 +91,10 @@ class Contract:
             raise ValueError("cash-settled contracts have no share basket")
         if self.product.delivery == "physical" and not (self.shares or self.cash_deliverable_cents):
             raise ValueError("physical deliverable is empty")
-        if self.version == 1 and (self.multiplier != 100 or self.cash_deliverable_cents
+        if self.underlying_symbol is not None and (self.product.delivery != "physical"
+                                                   or not re.fullmatch(r"[A-Z][A-Z0-9.]{0,11}", self.underlying_symbol)):
+            raise ValueError("invalid replacement underlying")
+        if self.version == 1 and (self.multiplier != 100 or self.cash_deliverable_cents or self.underlying_symbol
                                   or self.shares != (100 if self.product.delivery == "physical" else 0)):
             raise ValueError("adjusted terms require a new contract version")
         exact_cents(self.strike_mills, self.multiplier)
@@ -102,6 +106,10 @@ class Contract:
     @property
     def product(self) -> Product:
         return PRODUCTS[self.root]
+
+    @property
+    def underlying(self) -> str:
+        return self.underlying_symbol or self.product.underlying
 
     @property
     def key(self) -> str:

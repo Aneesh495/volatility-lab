@@ -1,11 +1,12 @@
 """Integer-cent paper account with cash collateral and explicit lifecycle events."""
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from hashlib import sha256
 from math import exp
 from typing import Iterable
 
+from .adjustments import Adjustment
 from .domain import Contract, MAX_CENTS, MAX_CONTRACTS, Quote, Reference, timestamp
 
 
@@ -56,11 +57,11 @@ class Book:
             raise ValueError("event clock moved backwards")
 
     def margin(self, options: dict[str, int] | None = None) -> int:
-        groups: dict[tuple[str, str, str, str, str], list[tuple[Contract, int]]] = defaultdict(list)
+        groups: dict[tuple[str, ...], list[tuple[Contract, int]]] = defaultdict(list)
         for key, quantity in (self.options if options is None else options).items():
             if quantity:
                 c = self.contracts[key]
-                terms = (c.root, c.expiry, c.reference_at, c.cutoff_at, c.last_trade_at)
+                terms = (c.root, c.underlying, c.expiry, c.reference_at, c.cutoff_at, c.last_trade_at)
                 groups[terms].append((c, quantity))
         collateral = 0
         for group in groups.values():
@@ -197,10 +198,32 @@ class Book:
 
     def apply_lifecycle(self, change: dict) -> None:
         key = change["contract"]
-        underlying = self.contracts[key].product.underlying
+        underlying = self.contracts[key].underlying
         self.options[key] -= change["quantity"]
         self.cash += change["cash_delta_cents"]
         self.stock[underlying] = self.stock.get(underlying, 0) + change["shares_delta"]
+
+    def adjust(self, as_of: str, action: Adjustment) -> None:
+        self.check_clock(as_of)
+        prior = self.contracts.get(action.previous)
+        updated = self.contracts.get(action.successor)
+        held = self.options.get(action.previous, 0)
+        if prior is None or updated is None or not held:
+            raise ValueError("unrecognized adjustment or no predecessor position")
+        if any(event["type"] == "adjustment" and event["notice_id"] == action.notice_id
+               for event in self.events):
+            raise ValueError("corporate action already recorded")
+        quantity = action.quantity(prior, updated, held, as_of)
+        next_quantity = self.options.get(updated.key, 0) + quantity
+        if abs(next_quantity) > MAX_CONTRACTS:
+            raise ValueError("adjusted position exceeds limit")
+        self.options[prior.key] = 0
+        self.options[updated.key] = next_quantity
+        self.record("adjustment", as_of, {
+            **asdict(action), "previous_quantity": held, "converted_quantity": quantity,
+            "cash_delta_cents": 0, "deliverable_shares": updated.shares,
+            "premium_multiplier": updated.multiplier, "cash_in_lieu_cents": updated.cash_deliverable_cents,
+        })
 
     def early(self, as_of: str, key: str, spot_cents: int, continuation_cents: int,
               incentive_cents: int, seed: int, exercise_count: int | None = None) -> None:
