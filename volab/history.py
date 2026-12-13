@@ -7,6 +7,7 @@ import io
 from pathlib import Path
 import re
 from statistics import median
+from math import isfinite
 from zipfile import ZipFile
 from zoneinfo import ZoneInfo
 
@@ -42,10 +43,12 @@ def read_archive(path: Path, target: Path) -> dict:
             if len(raw) > 12_000_000 or len(raw) != entry["bytes"] or digest(raw) != entry["sha256"]:
                 raise ValueError(f"daily file digest or byte count mismatch: {name}")
             day, daily_counts = normalize_day(name[:10], raw, entry["rows"])
-            curve = manifest.get("interest_rates", {})
-            rates = curve.get(name[:10], []) if isinstance(curve, dict) else []
-            day["rate"] = (rates[0] / 100 if isinstance(rates, list) and rates and rates[0] is not None
-                           else None)
+            rates = manifest["rates"][name[:10]]
+            if len(rates) != 7 or not any(rate is not None for rate in rates) or any(
+                    rate is not None and (type(rate) not in (int, float) or not isfinite(rate)) for rate in rates):
+                raise ValueError("invalid Treasury rate curve")
+            day["rates_pct"] = rates
+            day["rates_carried_from"] = manifest.get("rates_carried_forward", {}).get(name[:10])
             counts.update(daily_counts)
             days.append(day)
     days.sort(key=lambda day: day["date"])
@@ -156,6 +159,15 @@ def normalize_day(day: str, raw: bytes, expected_count: int) -> tuple[dict, Coun
     return {"date": day, "eod_observed_date": day, "known_at": known, "markets": markets}, counts
 
 
+def interpolated_rate(day: dict, years: float) -> float:
+    tenors = (1 / 12, 0.25, 1, 2, 5, 10, 30)
+    points = [(t, rate / 100) for t, rate in zip(tenors, day["rates_pct"]) if rate is not None]
+    for (left, low), (right, high) in zip(points, points[1:]):
+        if left <= years <= right:
+            return low + (high - low) * (years - left) / (right - left)
+    return points[0][1] if years < points[0][0] else points[-1][1]
+
+
 def volatility_features(day: dict, root: str) -> tuple[float, float, float, str] | None:
     if root not in day["markets"]:
         return None
@@ -179,7 +191,7 @@ def volatility_features(day: dict, root: str) -> tuple[float, float, float, str]
             if not options:
                 return None
             _, strike, bid, ask, years, _ = min(options, key=lambda item: abs(item[-1] - target))
-            m = Market(spot, strike / 1000, years, day["rate"] or 0.035, 0.0, r)
+            m = Market(spot, strike / 1000, years, interpolated_rate(day, years), 0.0, r)
             try:
                 # Standardized European-equivalent IV feature for all roots.
                 values.append(implied(m, (bid + ask) / 200))
@@ -208,4 +220,4 @@ def historical_surface(day: dict, root: str) -> dict:
         contracts.append({"strike_mills": strike, "bid_cents": bid, "ask_cents": ask, "right": right,
                           "years": dte / 365, "state": "two-sided",
                           "style": "european" if root.startswith("SPX") else "american"})
-    return sample_smile(contracts, spot, day["rate"] or 0.035, 0)
+    return sample_smile(contracts, spot, interpolated_rate(day, 0.12), 0)
