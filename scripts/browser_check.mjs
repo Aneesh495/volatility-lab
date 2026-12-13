@@ -45,10 +45,10 @@ try {
   assert.equal(await page.locator("#audit").textContent(), "Grid audit passed");
   assert.ok(await page.locator("#smile-chart").evaluate(canvas => canvas.toDataURL().length > 3000));
   await page.screenshot({path: resolve(output, "workbench.png"), fullPage: true});
-  await page.getByLabel("Model", {exact: true}).selectOption("joint");
+  await page.getByLabel("Surface model", {exact: true}).selectOption("joint");
   await waitForText("#audit", "Call audit passed");
   await page.screenshot({path: resolve(output, "joint-surface.png"), fullPage: true});
-  await page.getByLabel("Model", {exact: true}).selectOption("raw");
+  await page.getByLabel("Surface model", {exact: true}).selectOption("raw");
   await waitForText("#audit", "Grid audit passed");
   observed.push({case: "default vertical and joint surface", pnl_cents: -53630,
     screenshot: "workbench.png", joint_surface_screenshot: "joint-surface.png"});
