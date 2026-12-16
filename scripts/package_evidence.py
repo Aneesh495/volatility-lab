@@ -11,7 +11,7 @@ CHECKS = {
     "evidence/evidence.json", "evidence/manifest.json", "verify.json", "negative-controls/observed.json",
     "benchmark.json", "core-test.log", "browser/browser-check.json", "browser/workbench.png",
     "browser/assignment.png", "browser/joint-surface.png", "browser/research.png", "browser/mobile.png", "package-verify.json",
-    "package-demo.json",
+    "package-demo.json", "browser/server.log",
 }
 
 
@@ -27,7 +27,7 @@ def pack(build: Path, output: Path) -> None:
         raise ValueError("evidence came from a different source commit")
     output.mkdir(parents=True, exist_ok=True)
     with ZipFile(output / "volatility-lab-acceptance.zip", "w", compression=ZIP_DEFLATED) as archive:
-        names = set(CHECKS) | {"browser/server.log"}
+        names = set(CHECKS)
         names |= {path.relative_to(build).as_posix() for path in (build / "negative-controls").rglob("*.json")}
         for name in sorted(names):
             archive.write(build / name, "acceptance/" + name)
