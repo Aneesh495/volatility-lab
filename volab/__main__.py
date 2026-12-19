@@ -73,6 +73,8 @@ def dispatch(args: argparse.Namespace):
                 bundled = ROOT / "docs" / "evidence" / "historical-pilot.json"
                 if bundled.is_file():
                     report = bundled
+            if not 0 <= args.port <= 65535:
+                raise ValueError("use a port between 0 and 65535")
             serve(args.port, report)
         case "demo":
             run = payload()
