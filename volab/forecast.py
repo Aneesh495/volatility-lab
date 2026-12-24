@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
+from datetime import date
 from math import exp, log, sqrt
 from random import Random
 from statistics import mean, pstdev
@@ -27,7 +28,19 @@ class Example:
     ewma: float
 
 
-def prepare(days: list[dict]) -> tuple[list[Example], dict]:
+def prepare(days: list[dict], *, expected_sessions: list[str] | tuple[str, ...] | None = None) -> tuple[list[Example], dict]:
+    """Prepare recorded-session windows; an explicit calendar forbids omitted sessions.
+
+    Without a declared calendar, only chronology/uniqueness can be verified.
+    Weekends, holidays and missing observations cannot be inferred from dates.
+    """
+    observed = [date.fromisoformat(day["date"]) for day in days]
+    if any(a >= b for a, b in zip(observed, observed[1:])):
+        raise ValueError("forecast sessions must be unique and chronological")
+    if expected_sessions is not None:
+        expected = [date.fromisoformat(day) for day in expected_sessions]
+        if any(a >= b for a, b in zip(expected, expected[1:])) or observed != expected:
+            raise ValueError("forecast session coverage differs from declared calendar")
     rows = []
     exclusions = Counter()
     for root in ("SPY", "SPXW", "KO", "TSLA"):
