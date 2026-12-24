@@ -15,6 +15,7 @@ build:
 	$(PYTHON) -m compileall -q volab
 	node --input-type=module --check < volab/web/app.js
 	node --input-type=module --check < volab/web/chart.js
+	node --test scripts/research_view.test.mjs
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
