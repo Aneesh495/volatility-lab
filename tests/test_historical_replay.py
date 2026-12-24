@@ -1,7 +1,9 @@
 from dataclasses import replace
+from datetime import date, timedelta
+from unittest.mock import patch
 import unittest
 
-from volab.forecast import Example, Forecast
+from volab.forecast import Example, Forecast, prepare
 from volab.historical_replay import expected_attempts, same_number_tree, validate_signal
 
 
@@ -37,6 +39,19 @@ class HistoricalReplayTest(unittest.TestCase):
         self.assertTrue(same_number_tree({"weights": (1.0,)}, {"weights": [1.0 + 1e-13]}))
         self.assertFalse(same_number_tree({"weights": (1.0,)}, {"weights": [True]}))
         self.assertFalse(same_number_tree({"weights": (1.0,)}, {"weights": [1.0, 2.0]}))
+
+    def test_forecast_requires_ordered_unique_declared_sessions(self):
+        start=date(2022,11,1)
+        dates=[(start+timedelta(days=i)).isoformat() for i in range(28)]
+        days=[{"date":d,"known_at":d+"T12:00:00-05:00",
+               "markets":{"SPY":{"spot":100+i}}} for i,d in enumerate(dates)]
+        with patch("volab.forecast.volatility_features",return_value=(.2,.01,.02,"2022-12-01")):
+            complete,_=prepare(days,expected_sessions=dates)
+            self.assertTrue(complete)
+            with self.assertRaisesRegex(ValueError,"session coverage"):
+                prepare(days[:12]+days[13:],expected_sessions=dates)
+            with self.assertRaisesRegex(ValueError,"chronological"):
+                prepare(days[:12]+[days[11]]+days[12:])
 
 
 if __name__ == "__main__":
