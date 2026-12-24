@@ -16,12 +16,30 @@ def money(value: str, scale: int = 100) -> int:
     """Parse decimal text without rounding or binary floating-point conversion."""
     try:
         number = Decimal(value)
-        if not number.is_finite() or abs(number) > MAX_CENTS:
+        if not number.is_finite() or number.copy_abs() > MAX_CENTS:
             raise ValueError("unsupported decimal")
-        scaled = number * scale
-        if scaled != scaled.to_integral_value():
+        if type(scale) is not int or scale <= 0:
+            raise ValueError("invalid decimal scale")
+        if number.is_zero():
+            return 0
+        # Remove insignificant zeros without applying the ambient Decimal context.
+        sign, digits, exponent = number.as_tuple()
+        end = len(digits)
+        while digits[end - 1] == 0:
+            end -= 1
+            exponent += 1
+        # At least one of the coefficient's factors 2 or 5 is absent.
+        # The corresponding power in scale cannot exceed its bit length.
+        if exponent < -scale.bit_length():
             raise ValueError("precision exceeds declared units")
-        return int(scaled)
+        coefficient = int(Decimal((0, digits[:end], 0)))
+        if exponent >= 0:
+            amount = coefficient * scale * 10**exponent
+        else:
+            amount, remainder = divmod(coefficient * scale, 10**(-exponent))
+            if remainder:
+                raise ValueError("precision exceeds declared units")
+        return -amount if sign else amount
     except InvalidOperation as error:
         raise ValueError("invalid decimal") from error
 
