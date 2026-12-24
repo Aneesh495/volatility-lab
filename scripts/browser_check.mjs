@@ -120,6 +120,8 @@ try {
   await page.getByRole("button", {name: "Historical research"}).click();
   await waitForText("#research-summary", "127 sessions");
   assert.equal(await page.locator("#research-rows tr").count(), 30);
+  assert.equal(await page.locator("#research-rows tr").first().locator("td").count(), 9);
+  assert.equal(await page.getByRole("columnheader", {name:"Worst observed return"}).count(), 1);
   assert.equal(await page.locator("#forecast-rows tr").count(), 4);
   assert.equal(await page.locator("#surface-rows tr").count(), 6);
   assert.equal(await page.locator("#expiry-audit-rows tr").count(), 2);

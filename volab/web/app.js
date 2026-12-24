@@ -1,4 +1,5 @@
 import {payoff, smile} from "/chart.js";
+import {riskTailCells} from "/research_view.js";
 
 const byId = id => document.getElementById(id);
 const money = cents => cents == null ? "–" : new Intl.NumberFormat("en-US", {
@@ -374,7 +375,7 @@ function showResearch() {
     const interval = comparison.ci95?.map(pct).join(" to ") || "–";
     for (const col of [comparison.strategy, comparison.condition, comparison.dates,
       comparison.counts.paper_entries ?? 0, money(comparison.net_pnl_cents_at_daily_budget),
-      pct(comparison.mean_return), interval]) tr.append(element("td", col));
+      pct(comparison.mean_return), ...riskTailCells(comparison), interval]) tr.append(element("td", col));
     body.append(tr);
   }
   const scores = research.model_holdout?.[selected.seed] || {};

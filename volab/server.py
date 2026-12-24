@@ -14,7 +14,8 @@ from .sim import SCENARIOS, inspect, order_legs, simulate
 
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/style.css": ("style.css", "text/css"), "/chart.js": ("chart.js", "text/javascript")}
+          "/style.css": ("style.css", "text/css"), "/chart.js": ("chart.js", "text/javascript"),
+          "/research_view.js": ("research_view.js", "text/javascript")}
 
 
 class LabServer(ThreadingHTTPServer):
