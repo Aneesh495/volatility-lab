@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import stat
+from contextlib import contextmanager
 
 
 def canonical(value) -> bytes:
@@ -16,10 +18,27 @@ def digest(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
+@contextmanager
+def regular_input(path):
+    # Open nonblocking and inspect the opened descriptor to avoid a FIFO
+    # blocking before the size limit or a race between path check and open.
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("input must be a regular file")
+        with os.fdopen(fd, "rb") as stream:
+            fd = None
+            yield stream
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 def file_hash(path: Path, max_bytes: int) -> str:
     algorithm = hashlib.sha256()
     count = 0
-    with path.open("rb") as stream:
+    with regular_input(path) as stream:
         while block := stream.read(1024 * 1024):
             count += len(block)
             if count > max_bytes:
@@ -44,7 +63,7 @@ def strict_loads(data: bytes):
 
 
 def read_json(path: Path, max_bytes: int = 20_000_000):
-    with path.open("rb") as stream:
+    with regular_input(path) as stream:
         data = stream.read(max_bytes + 1)
     if len(data) > max_bytes:
         raise ValueError("JSON exceeds declared byte limit")
