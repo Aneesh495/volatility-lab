@@ -140,6 +140,23 @@ def analytic_greeks(m: Market, sigma: float) -> dict:
     }
 
 
+def _achieved_bumps(center: float, requested: float, name: str) -> tuple:
+    lower, upper = center - requested, center + requested
+    hm, hp = center - lower, upper - center
+    if hm <= 0 or hp <= 0 or not isfinite(hm + hp):
+        raise ValueError(f"{name} risk bump is not representable")
+    return lower, upper, hm, hp
+
+
+def _three_point_derivatives(lower: float, center: float, upper: float,
+                             hm: float, hp: float) -> tuple:
+    """Derivatives of the quadratic through the actual nonuniform stencil."""
+    backward = (center - lower) / hm
+    forward = (upper - center) / hp
+    width = hm + hp
+    return (hm / width) * forward + (hp / width) * backward, 2 * (forward - backward) / width
+
+
 def finite_greeks(m: Market, sigma: float, style: str = "european", steps: int = 160) -> dict:
     if style not in {"american", "european"} or m.years <= 0:
         raise ValueError("invalid Greek input")
@@ -152,19 +169,29 @@ def finite_greeks(m: Market, sigma: float, style: str = "european", steps: int =
     dt = min(1 / 365, m.years / 2)
     if dv <= 0 or dr <= 0:
         raise ValueError("risk bump needs interior volatility and rate")
+    spot_lo, spot_hi, sm, sp = _achieved_bumps(m.spot, ds, "spot")
+    vol_lo, vol_hi, vm, vp = _achieved_bumps(sigma, dv, "volatility")
+    rate_lo, rate_hi, rm, rp = _achieved_bumps(m.rate, dr, "rate")
+    shorter_years = m.years - dt
+    elapsed = m.years - shorter_years
+    if elapsed <= 0 or not isfinite(elapsed):
+        raise ValueError("time risk bump is not representable")
     p = value(m, sigma)
-    up = value(replace(m, spot=m.spot + ds), sigma)
-    down = value(replace(m, spot=m.spot - ds), sigma)
-    shortened = replace(m, years=m.years - dt, dividends=tuple(
-        (t - dt, amount) for t, amount in m.dividends if t > dt
+    up = value(replace(m, spot=spot_hi), sigma)
+    down = value(replace(m, spot=spot_lo), sigma)
+    delta, gamma = _three_point_derivatives(down, p, up, sm, sp)
+    vega, _ = _three_point_derivatives(value(m, vol_lo), p, value(m, vol_hi), vm, vp)
+    rho, _ = _three_point_derivatives(value(replace(m, rate=rate_lo), sigma), p,
+                                      value(replace(m, rate=rate_hi), sigma), rm, rp)
+    shortened = replace(m, years=shorter_years, dividends=tuple(
+        (t - elapsed, amount) for t, amount in m.dividends if t > elapsed
     ))
     return {
-        "delta": (up - down) / (2 * ds),
-        "gamma": (up - 2 * p + down) / (ds * ds),
-        "vega": (value(m, sigma + dv) - value(m, sigma - dv)) / (200 * dv),
-        "theta": (value(shortened, sigma) - p) / (dt * 365),
-        "rho": (value(replace(m, rate=m.rate + dr), sigma)
-                - value(replace(m, rate=m.rate - dr), sigma)) / (200 * dr),
+        "delta": delta,
+        "gamma": gamma,
+        "vega": vega / 100,
+        "theta": (value(shortened, sigma) - p) / elapsed / 365,
+        "rho": rho / 100,
     }
 
 

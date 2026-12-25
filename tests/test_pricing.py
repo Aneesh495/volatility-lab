@@ -1,5 +1,5 @@
 from dataclasses import replace
-from math import exp, sqrt
+from math import exp, sqrt, nextafter
 import unittest
 
 from volab.pricing import Market, american, analytic_greeks, european, finite_greeks, implied
@@ -9,6 +9,24 @@ from volab.surface import Slice, audit, fit_slice, normalized_call
 class PricingTests(unittest.TestCase):
     def setUp(self):
         self.market = Market(100, 100, 1, 0.05, 0, "C")
+
+    def test_represented_nonuniform_risk_stencil(self):
+        from volab.pricing import _achieved_bumps, _three_point_derivatives
+        origin = 2.0**52
+        lo, hi, hm, hp = _achieved_bumps(origin, 0.55, "control")
+        self.assertEqual((hm, hp), (0.5, 1.0))
+        def value(x):
+            d = x - origin
+            return 3*d + 0.25*d*d
+        first, second = _three_point_derivatives(value(lo), value(origin), value(hi), hm, hp)
+        self.assertAlmostEqual(first, 3.0, places=14)
+        self.assertAlmostEqual(second, 0.5, places=14)
+    def test_collapsed_risk_bumps_fail_closed(self):
+        for market, vol in ((self.market, nextafter(6.0, 0.0)),
+                            (replace(self.market, rate=nextafter(.5, 0.0)), .2),
+                            (replace(self.market, spot=5e-324), .2)):
+            with self.subTest(market=market, vol=vol), self.assertRaisesRegex(ValueError, "risk bump is not representable"):
+                finite_greeks(market, vol)
 
     def test_textbook_prices_and_independent_put_call_parity(self):
         put = replace(self.market, right="P")
