@@ -1,11 +1,12 @@
 """Reference prices, an American lattice, implied volatility, and finite-difference risk."""
 
 from dataclasses import dataclass, replace
-from math import erf, exp, isfinite, log, pi, sqrt
+from math import erfc, exp, isfinite, log, pi, sqrt
 
 
 def normal(x: float) -> float:
-    return 0.5 * (1 + erf(x / sqrt(2)))
+    # erfc avoids subtracting nearly equal numbers in the negative tail.
+    return 0.5 * erfc(-x / sqrt(2))
 
 
 def payoff(spot: float, strike: float, right: str) -> float:

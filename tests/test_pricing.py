@@ -74,3 +74,24 @@ class PricingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NormalTailTests(unittest.TestCase):
+    def test_small_negative_tail_retains_probability(self):
+        from math import erfc, sqrt
+        from volab.pricing import normal
+        for x in (-8., -10., -20., -30.):
+            expected=0.5*erfc(-x/sqrt(2))
+            self.assertGreater(normal(x),0.)
+            self.assertAlmostEqual(normal(x)/expected,1.,places=12)
+        self.assertEqual(normal(0),.5)
+
+    def test_deep_out_of_money_european_positive(self):
+        from math import erfc, log
+        market=Market(100,500,1,0,0,"C")
+        sigma=.20
+        d1=log(.2)/sigma+sigma/2
+        d2=d1-sigma
+        expected=100*.5*erfc(-d1/sqrt(2))-500*.5*erfc(-d2/sqrt(2))
+        self.assertGreater(expected,0)
+        self.assertAlmostEqual(european(market,sigma)/expected,1.,places=10)
