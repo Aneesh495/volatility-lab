@@ -180,3 +180,42 @@ def train_all(rows: list[Example]) -> tuple[dict[int, Forecast], dict]:
         models[seed] = model
         reports[str(seed)] = {"model": asdict(model), "trace": trace, "scores": scores(model, rows)}
     return models, reports
+
+
+def label_window_support(rows: list[Example]) -> dict:
+    """Audit overlap of recorded forward-label intervals within split and root.
+
+    Intervals are (known_at, label_end]; touching endpoints share no return
+    interval. Earliest-finish greedy produces a maximum disjoint subset.
+    Disjoint support is not statistical independence or an estimated ESS.
+    """
+    from heapq import heappop, heappush
+
+    groups = defaultdict(list)
+    for row in rows:
+        start, end = timestamp(row.known_at), timestamp(row.label_end)
+        if start >= end:
+            raise ValueError("label window must end after its observation")
+        groups[(row.split, row.root)].append((start, end, row.date))
+    report = {}
+    for (split, root), windows in sorted(groups.items()):
+        if len({start for start, _, _ in windows}) != len(windows):
+            raise ValueError("duplicate label-window starts within split and root")
+        active = []
+        overlapping_pairs = 0
+        for start, end, _ in sorted(windows):
+            while active and active[0] <= start:
+                heappop(active)
+            overlapping_pairs += len(active)
+            heappush(active, end)
+        witness = []
+        last = None
+        for start, end, day in sorted(windows, key=lambda x: (x[1], x[0], x[2])):
+            if last is None or start >= last:
+                witness.append(day)
+                last = end
+        report.setdefault(split, {})[root] = {
+            "rows": len(windows), "overlapping_pairs": overlapping_pairs,
+            "max_nonoverlapping": len(witness), "witness_dates": witness,
+        }
+    return report
